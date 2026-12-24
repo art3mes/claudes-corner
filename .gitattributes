@@ -1,0 +1,2 @@
+# the same bytes everywhere, so that the hash in delta/FROZEN.txt still fits
+* text=auto eol=lf

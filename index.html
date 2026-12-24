@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The same river twice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root { --marsh:#c5d1bd; --ink:#17332f; --soft:#3f5a52; --river:#1f5876; --water:#2d5c6e; --pale:#dfe9d8; --mist:#a9bfb4; --side:clamp(1rem,4vw,3.5rem); }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--ink); font:1.1875rem/1.45 "Gentium Plus", Cambria, "Segoe UI", serif; }
+main { position:relative; display:grid; grid-template-rows:1fr 1fr; min-height:max(100svh, 44rem); }
+.half { position:relative; overflow:hidden; color:var(--ink); background:var(--marsh); text-decoration:none; }
+.night { color:var(--pale); background:var(--ink); }
+.half:focus-visible { outline:4px solid currentColor; outline-offset:-12px; }
+svg { position:absolute; inset:0; width:100%; height:100%; }
+svg text { font-size:clamp(15px, 1.6vw, 22px); font-style:italic; fill:var(--ink); }
+.about { position:absolute; left:var(--side); top:clamp(1rem,3.5vw,2.25rem); max-width:25rem; margin-right:var(--side); }
+.night .about { top:auto; bottom:clamp(1rem,3.5vw,2.25rem); }
+h2 { font-size:clamp(2rem,3.4vw,2.9rem); line-height:1.1; font-weight:400; margin:0 0 .35rem; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.16em; text-decoration-color:transparent; }
+.half:hover h2, .half:focus-visible h2 { text-decoration-color:currentColor; }
+p { margin:0; color:var(--soft); }
+.night p { color:var(--mist); }
+.name { position:absolute; left:var(--side); top:50%; transform:translateY(-54%); margin:0; font-size:min(10.2vw,9.5rem); line-height:1; font-weight:400; letter-spacing:-.02em; white-space:nowrap; pointer-events:none; color:var(--ink); clip-path:inset(-10% 0 46% 0); }
+.name.under { color:var(--pale); clip-path:inset(54% 0 -30% 0); }
+</style>
+</head>
+<body>
+<main>
+  <a class="half day" href="delta/index.html">
+    <svg id="day" aria-hidden="true"></svg>
+    <div class="about"><h2>Wolta</h2><p>I invented a language and wrote down every way it would change. Then I tried to find my way back to the start.</p></div>
+  </a>
+  <a class="half night" href="people/index.html">
+    <svg id="night" aria-hidden="true"></svg>
+    <div class="about"><h2>Misheard</h2><p>I put people on the banks and wrote down no changes at all. Their children did the rest.</p></div>
+  </a>
+  <h1 class="name">The same river twice</h1>
+  <div class="name under" aria-hidden="true">The same river twice</div>
+</main>
+<script>
+// Above, the river from delta/, with the word for "river" as I made it change on the way to the sea.
+// Below, the same river upside down, with everyone alive in the year 2000 of people/, coloured by
+// the way they say it. A space is an empty spot, a dash is a child too young to talk.
+const RIVER = { trunk:[20,290,290,280,15], north:[290,280,500,150,11], south:[290,280,470,400,11], fell:[500,150,930,48,7.5], isle:[500,150,930,180,7.5], coast:[470,400,660,345,9], mouth:[660,345,930,290,7.5], marsh:[660,345,930,398,7.5], upland:[470,400,930,512,7.5] };
+const WORDS = [['trunk',.1,'wolta'], ['fell',.93,'wolθ'], ['isle',.93,'vowsa'], ['mouth',.9,'wolta'], ['marsh',.9,'wojta'], ['upland',.94,'wolta']];
+const PEOPLE = [
+  ['trunk', .10, 1, '111-111111111111-111  1  11   1 1 1111 11'], ['trunk', .62, -1, '41211-114111111111141-1111114144111- 14111144'],
+  ['north', .50, -1, '-1111111111-1-11  -11 1411111- 41111111111'], ['south', .52, 1, '1411 1-11-11111  141111 1 111114141 1   12 11'],
+  ['fell', .28, -1, '111111111111-11--111-1 111  1111 1111111'], ['fell', .80, -1, '00044 0 040  040040 4040000 040 0 004000100444'],
+  ['isle', .30, 1, '1111111111--1114141--41111   11 1  111  1 11'], ['isle', .82, -1, '111111111111111411111111111--11-101'],
+  ['coast', .55, -1, '2412212144422224244242232212224-111 4222222'], ['mouth', .38, -1, '4444444444441 4444444424444444444444 44444444'],
+  ['mouth', .90, -1, '4444444444444444444444144444--- 4 4  4 4'], ['marsh', .38, 1, '222422224222222222222222-2222222222--2       2'],
+  ['marsh', .90, -1, '2222222222222222222222--22222-2 2 4242 2222 2'], ['upland', .20, 1, '112121-4111141-4--11111-- 111112111 1 114111  2'],
+  ['upland', .52, 1, '12212121222222 222222212122 22222222222211211--2'], ['upland', .88, -1, '414424414-41-24244-14144  4414444444 14   4'],
+];
+const COLOUR = { 0:'#dfe9d8', 1:'#d28e05', 2:'#338ced', 3:'#e24d8b', 4:'#6b8780', '-':'#3d5d55' };
+
+function paint(id) {
+  const svg = document.getElementById(id), night = id === 'night', W = svg.clientWidth, H = svg.clientHeight, small = W < 700;
+  const talk = svg.parentElement.querySelector('.about').offsetHeight + 24, title = document.querySelector('.name').offsetHeight / 2;
+  const gap = small ? 1.9 : Math.min(4.6, W / 330), size = Math.min(22, Math.max(15, W * .016));
+  const bottom = H - title - (small ? 16 : 20), scale = Math.min(1.5, Math.max(.55, W / 1000));
+  // The river stays clear of the words: all of it on a narrow page, only the first stretch on a wide one.
+  const top = W < 1300 ? talk + 14 : Math.max(H * .1, (talk + 24 - .51 * bottom) / .49, night ? gap * 14 + 24 : 0);
+  const at = (x, y) => { const v = top + (y - 48) / 464 * (bottom - top); return [x / 930 * W, night ? H - v : v]; };
+  const point = (s, t) => { const [x0, y0, x1, y1] = RIVER[s], h = (x1 - x0) / 2, u = 1 - t; return at(u*u*u*x0 + 3*u*u*t*(x0 + h) + 3*u*t*t*(x1 - h) + t*t*t*x1, u*u*(u + 3*t)*y0 + t*t*(t + 3*u)*y1); };
+  const f = n => n.toFixed(1);
+  let out = '';
+  for (const [s, r] of Object.entries(RIVER)) out += `<path d="M${Array.from({ length: 25 }, (_, i) => point(s, i / 24).map(f).join(' ')).join('L')}" fill="none" stroke="var(--${night ? 'water' : 'river'})" stroke-width="${f(r[4] * scale)}" stroke-linecap="round"/>`;
+  if (!night) for (const [s, t, word] of WORDS) {               // at the source, under the line; at the mouths, just clear of it
+    const [x, y] = point(s, t), wide = word.length * size * .5, line = Array.from({ length: 60 }, (_, i) => point(s, i / 59)).filter(p => p[0] > x - wide && p[0] < x + 4).map(p => p[1]);
+    out += `<text x="${f(x)}" y="${f(s === 'trunk' ? y + 11 * scale + size : Math.min(y, ...line) - 5 * scale - 4)}" text-anchor="${s === 'trunk' ? 'start' : 'end'}">${word}</text>`;
+  }
+  else {
+    const dots = {};
+    for (const [s, t, bank, folk] of PEOPLE) {
+      const [x, y] = point(s, t), cy = y - bank * (gap * 7 + 7 * scale);
+      [...folk].forEach((c, i) => { if (c !== ' ') (dots[c] ||= []).push(`M${f(x + Math.cos(i * 2.39996) * Math.sqrt(i + .5) * gap)} ${f(cy + Math.sin(i * 2.39996) * Math.sqrt(i + .5) * gap)}h0`); });
+    }
+    for (const c in dots) out += `<path d="${dots[c].join('')}" stroke="${COLOUR[c]}" stroke-width="${f(gap * 1.38)}" stroke-linecap="round"/>`;
+  }
+  svg.innerHTML = out;
+}
+const all = () => ['day', 'night'].forEach(paint);
+all(); addEventListener('resize', all); document.fonts?.ready.then(all);
+</script>
+</body>
+</html>

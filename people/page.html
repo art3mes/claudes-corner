@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misheard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --night:#17332f; --water:#2d5c6e; --pale:#dfe9d8; --soft:#9db5aa; --dim:#6b8780; --line:#35544d;
+  --one:#d28e05; --two:#338ced; --three:#e24d8b;
+  --few:#96691a; --some:#d28e05; --many:#ffd68a;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--night); color:var(--pale); font:1.0625rem/1.5 "Gentium Plus", Cambria, "Segoe UI", serif; }
+main { max-width:1380px; margin:0 auto; padding:1.75rem clamp(1rem,3vw,2.5rem) 5rem; }
+button, select, input { font:inherit; color:inherit; }
+:focus-visible { outline:3px solid var(--two); outline-offset:3px; border-radius:2px; }
+p { margin:0 0 .75rem; max-width:62ch; }
+h2 { font-size:1.9rem; line-height:1.2; font-weight:400; margin:0 0 .9rem; }
+i[lang] { font-size:1.08em; }
+
+.river { display:grid; grid-template-columns:minmax(300px,23rem) minmax(0,1fr); gap:clamp(1.5rem,3.5vw,3.25rem); align-items:start; }
+.look { position:sticky; top:1rem; }
+h1 { font-size:clamp(3.4rem,6vw,5rem); line-height:1; font-weight:400; letter-spacing:-.02em; margin:0 0 .9rem; }
+.act { background:var(--pale); color:var(--night); border:0; border-radius:3px; padding:.45rem 1.1rem; cursor:pointer; }
+.act:disabled { background:var(--line); color:var(--soft); cursor:default; }
+.quiet { background:none; border:1px solid var(--dim); border-radius:3px; padding:.3rem .8rem; cursor:pointer; }
+.quiet:hover { border-color:var(--pale); }
+.who { background:none; border:0; border-bottom:1px solid var(--dim); padding:0; cursor:pointer; }
+.who:hover { border-color:var(--pale); }
+
+#chronicle { list-style:none; margin:1.1rem 0 1rem; padding:0; min-height:6.2rem; }
+#chronicle li { display:grid; grid-template-columns:3.1rem 1fr; color:var(--soft); padding-bottom:.45rem; }
+#chronicle li:first-child { color:var(--pale); font-size:1.2rem; line-height:1.4; grid-template-columns:3.4rem 1fr; }
+#change { margin-top:1.25rem; padding:.9rem 1rem; border-left:5px solid var(--some); background:#1e3f3a; }
+#change p:last-of-type { margin-bottom:.8rem; }
+#person { margin-top:1.5rem; padding-top:1.1rem; border-top:1px solid var(--line); scroll-margin-top:.5rem; }
+#person h2 { font-size:2.1rem; margin:0 0 .4rem; }
+#person details { margin:.2rem 0 1rem; }
+summary { cursor:pointer; color:var(--soft); }
+.poem p { margin:.45rem 0 0; line-height:1.3; }
+.poem span { color:var(--soft); display:block; font-size:.95rem; }
+.chips { display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1rem; }
+
+.asking { display:flex; flex-wrap:wrap; align-items:baseline; gap:.3rem 1.4rem; min-height:4.4rem; align-content:flex-start; }
+.asking label { font-size:1.35rem; }
+select { background:var(--night); border:0; border-bottom:2px solid var(--dim); padding:.1rem .2rem; cursor:pointer; }
+#ways { flex:1 0 100%; display:flex; flex-wrap:wrap; gap:.1rem 1.1rem; }
+.way { background:none; border:0; padding:.1rem 0; cursor:pointer; display:inline-flex; align-items:center; gap:.4rem; }
+.way[aria-pressed=true] i { text-decoration:underline; text-underline-offset:.25em; }
+.way::before, .key::before { content:""; width:.72rem; height:.72rem; border-radius:50%; background:var(--c); flex:none; }
+.key { display:inline-flex; align-items:center; gap:.4rem; color:var(--soft); }
+.way small { color:var(--soft); font-size:1em; }
+
+.map { position:relative; }
+canvas { display:block; width:100%; }
+#map { cursor:pointer; touch-action:manipulation; }
+.tip { position:absolute; pointer-events:none; background:var(--pale); color:var(--night); padding:.15rem .6rem; border-radius:3px; white-space:nowrap; transform:translate(-50%,-140%); line-height:1.35; z-index:2; }
+.tip.several { transform:none; padding:.35rem .75rem .4rem; }
+.tip.several .key { display:flex; color:inherit; }
+.time { position:relative; margin-top:.4rem; }
+#share { touch-action:none; cursor:ew-resize; }
+#now { position:absolute; top:0; width:2px; background:var(--pale); pointer-events:none; }
+#year { width:100%; margin:.1rem 0 0; display:block; accent-color:var(--pale); }
+.ticks { display:flex; justify-content:space-between; color:var(--soft); padding:0 .2rem; }
+
+section { margin-top:4.5rem; }
+.made { display:grid; grid-template-columns:repeat(auto-fill,minmax(17rem,1fr)); gap:1.6rem 2.5rem; padding:0; margin:1.4rem 0 0; list-style:none; }
+.made h3 { font-weight:400; font-size:1.7rem; line-height:1.2; margin:0; }
+.made .means { color:var(--soft); margin:0 0 .5rem; }
+.kin { display:grid; grid-template-columns:auto minmax(0,1fr); gap:2.5rem clamp(2.5rem,6vw,5.5rem); align-items:start; margin-top:1.4rem; }
+.kin table { margin:0; }
+#thread { list-style:none; margin:1rem 0 0 -.4rem; padding:0; display:flex; flex-wrap:wrap; gap:.1rem .3rem; }
+#thread .way { padding:.05rem .4rem; border-radius:3px; color:var(--soft); }
+#thread .way.new { color:var(--pale); }
+#thread .way.now, #thread .way.now small { background:var(--pale); color:var(--night); }
+table { border-collapse:collapse; margin:1.2rem 0 1.4rem; }
+td, th { text-align:left; font-weight:400; padding:.3rem 2.5rem .3rem 0; border-bottom:1px solid var(--line); }
+th { color:var(--soft); }
+td + td, th + th { text-align:right; padding:.3rem 0 .3rem 1.5rem; font-variant-numeric:tabular-nums; }
+td:first-child { white-space:nowrap; }
+th { vertical-align:bottom; line-height:1.25; }
+.poem p { transition:color .15s; }
+.poem p.now { color:var(--some); }
+.asking div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem .9rem; }
+.ripple { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:1rem 4rem; align-items:start; margin-bottom:3.5rem; }
+.ripple figure { margin:0; position:relative; }
+.ripple figcaption { color:var(--soft); margin:0 0 .6rem; line-height:1.35; }
+.ripple svg { display:block; width:100%; height:300px; overflow:visible; }
+.ripple details { margin-top:.6rem; }
+.ripple table { width:100%; margin:.6rem 0 0; }
+.ripple td + td, .ripple th + th { padding-left:.7rem; }
+.ripple td:first-child, .ripple th:first-child { padding-right:0; }
+.ripple svg text { font-size:15px; fill:var(--soft); }
+.ripple svg text.name { fill:var(--pale); }
+.asked { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr)); gap:2.5rem 4rem; }
+.asked h3, .ripple h3, .kin h3 { font-weight:400; font-size:1.35rem; line-height:1.3; margin:0 0 .5rem; }
+.asked blockquote { margin:.4rem 0 .9rem; font-size:1.2rem; font-style:italic; }
+a { color:inherit; text-decoration-color:var(--dim); text-underline-offset:.2em; }
+@media (max-width:860px) {
+  .river, .ripple, .kin { grid-template-columns:minmax(0,1fr); }
+  .river { gap:0; }
+  .tell, .look { display:contents; }
+  .look > * { order:1; }
+  .asking { margin-top:1.6rem; min-height:6rem; }
+  #change { order:2; margin-top:1.5rem; }
+  #person { order:3; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="river">
+    <div class="tell">
+      <h1>Misheard</h1>
+      <p>A couple of dozen people settle a river. Their children learn to talk by listening, and now and then they hear a word wrong. Two thousand years later the villages have different languages, and nobody ever decided to change a thing.</p>
+      <ol id="chronicle"></ol>
+      <div><button class="act" id="pass" disabled>Two thousand years are passing</button></div>
+      <div id="change" hidden></div>
+      <div id="person"></div>
+    </div>
+    <div class="look">
+      <div class="asking">
+        <div><label>How they say <select id="word"></select></label> <button class="quiet" id="hear" disabled>Hear it</button></div>
+        <div id="ways"></div>
+      </div>
+      <div class="map">
+        <canvas id="map" role="img" aria-label="A river running into the sea through five mouths. Every dot is a person, gathered in villages along the banks."></canvas>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="time">
+        <canvas id="share" role="img" aria-label="How many people say the word each way, over two thousand years."></canvas>
+        <div id="now"></div>
+        <div class="tip" id="when" hidden></div>
+        <input type="range" id="year" min="0" max="2000" value="0" aria-label="Year">
+        <div class="ticks"><span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="women" hidden>
+    <h2>The women in the boats</h2>
+    <p id="kin"></p>
+    <div class="kin">
+      <table>
+        <thead><tr><th>Name</th><th>Children</th><th>Alive in 2000 through daughters</th></tr></thead>
+        <tbody id="lines"></tbody>
+      </table>
+      <div>
+        <h3>Mother to daughter</h3>
+        <p id="behind"></p>
+        <button class="quiet" id="heard">Hear them all</button>
+        <ol id="thread"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="making" hidden>
+    <h2>Words the children made</h2>
+    <p>Words wear down until two of them sound the same. When that happens, a child sometimes builds a new one out of words they already have. Most are forgotten. These caught on.</p>
+    <ul class="made" id="made"></ul>
+  </section>
+
+  <section>
+    <h2>What I asked them</h2>
+    <div class="ripple">
+      <div>
+        <h3>Can one child’s mistake last a thousand years?</h3>
+        <p>The mistake itself, almost never. I gave 120 children one misheard word each, and lived every one of those histories again. A thousand years later only 4 of the mistakes were still being said.</p>
+        <p>What they did to everything else is another matter. Half of them vanished without a trace. The other half had changed about 49% of all the words people say. Rolling new dice for everybody on the river, from that year on, changes 62%.</p>
+        <p>The first century decides it. Of the 62 that still showed after a hundred years, 61 still showed after a thousand.</p>
+      </div>
+      <figure>
+        <figcaption>Words said differently, as the years pass after one child mishears one word. Only the mistakes that left a trace are counted.</figcaption>
+        <svg id="ripple" role="img" aria-label="Line chart. New dice for everybody: 34 percent of words differ after 50 years, 62 percent after a thousand. One misheard word that left a trace: almost nothing after a hundred years, 49 percent after a thousand. The same without habits: 2 percent after a thousand."></svg>
+        <div class="tip several" id="ripples" hidden></div>
+        <details><summary>The numbers</summary><table id="numbers"></table></details>
+      </figure>
+    </div>
+    <div class="asked">
+      <div>
+        <h3>Did sound laws appear on their own?</h3>
+        <p>Partly. All a child here does is take sides: someone who has picked <i lang="und">warta</i> over <i lang="und">walta</i> is likelier to pick <i lang="und">r</i> over <i lang="und">l</i> in the next word too. That is enough for a changed sound to have changed the same way in 67% of the other words that had it. When children treat every word on its own, it is 17%. On <a href="../delta/index.html">the first river</a>, where I wrote the laws by hand, it is 95%.</p>
+        <p>The same habit is what carries one mistake into everything else. Without it the ripple stops at 2%. What makes a language lawful also makes its history impossible to predict.</p>
+      </div>
+      <div>
+        <h3>What if children just like what they know?</h3>
+        <p>That was my first idea, and it gave regular changes too. But whole rivers mumbled in unison. The villages ended up 3% apart instead of 16%, and in 190 villages out of 192 the commonest vowel was <i lang="und">ə</i>. “We gave the river a word, the river carried it to the sea” came out as</p>
+        <blockquote lang="und">wan panə waltə timə, waltə kalə ta aməmə</blockquote>
+        <p>New languages need people who disagree. Mine still overdo one thing: in 160 villages out of 192, more than half of all vowels are now <i lang="und">a</i>. In the boats it was a third.</p>
+      </div>
+      <div>
+        <h3>Do neighbours talk alike?</h3>
+        <p>If people look far for someone to marry, yes: the longer the boat ride between two villages, the less alike they talk. If they marry close to home, the river hardly matters, and how long ago the two villages were one matters more.</p>
+        <p>It also matters who talks to the children. When it is the parent who moved in, villages stay 22% apart. When it is the parent who grew up there, 36%.</p>
+      </div>
+      <div>
+        <h3>What about the king’s lisp?</h3>
+        <p>There is an old story that Spaniards lisp because a king did and everybody copied him. I gave 120 children a lisp. After a thousand years 6 of the lisps could still be heard somewhere, and none had spread to half the river.</p>
+      </div>
+      <div>
+        <h3>Could you find your way back?</h3>
+        <p>Not from here. The two programs I wrote for the first river tried to rebuild the words of the boats from the five villages nearest the sea. They got 14 and 11 words of 78. Simply believing the best of the five villages gets 16.</p>
+      </div>
+      <div>
+        <h3>Can you understand them?</h3>
+        <p>I made their voices out of arithmetic, and I can’t hear them. So I asked the speech recogniser in Windows to listen. It had to pick each word from a list of 77 it had never heard me say. It got 58 right from a man, 52 from a woman and 21 from a six-year-old. The two voices that come with Windows got 75 each. Played backwards, my man got 2.</p>
+      </div>
+    </div>
+  </section>
+  <p id="foot"></p>
+</main>
+<script>/*ENGINE*/</script>
+<script>/*VOICE*/</script>
+<script>/*SETTING*/</script>
+<script>
+const E = window.Engine, Voice = window.Voice, S = SETTING, M = S.WORDS.length, END = E.DEFAULTS.years;
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null)); return e; };
+const hear = (text, say) => { const b = el('button', { className: 'quiet', textContent: text }); b.onclick = () => say(b); return b; };
+const css = getComputedStyle(document.documentElement), ink = name => css.getPropertyValue('--' + name).trim();
+const COLOUR = { pale: ink('pale'), soft: ink('soft'), dim: ink('dim'), night: ink('night'), water: ink('water') };
+const FILL = [ink('pale'), ink('one'), ink('two'), ink('three'), ink('dim')];     // the old way, three new ways, every other way
+const RAMP = [ink('dim'), ink('few'), ink('some'), ink('many')];                   // no word changed, one, a few, many
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NUMBER = 'no one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const count = (n, one, many = one + 's') => n.toLocaleString('en') + ' ' + (n === 1 ? one : many);
+const seed = +(location.hash.match(/^#river-(\d+)$/) || [])[1] || 1;
+
+let world, people, living, crowd, base, run, change = null;
+let year = 0, word = S.WORDS.findIndex(w => w.gloss === 'river'), chosen = -1, only = -1, view = 'word';
+let known, differs, events = [], shownYear = -1;
+
+// ------------------------------------------------------------------ words for people and places
+
+const gloss = m => S.WORDS[m].gloss;
+const cap = s => /^[a-zθð]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s;
+const it = form => el('i', { lang: 'und', textContent: form });
+const says = (id, m, r = run) => E.text(r, id, m);
+const talks = (id, y) => people[id].mother < 0 || y >= people[id].born + 5;
+const everTalks = p => p.mother < 0 || p.born + 5 <= END;
+const nameOf = (id, r = run) => cap(people[id].mother < 0 || !r ? S.WORDS[people[id].named].form : says(people[id].mother, people[id].named, r));
+const who = id => el('button', { className: 'who', textContent: nameOf(id), onclick: () => meet(id) });
+const she = p => p.sex === 'f' ? { she: 'she', She: 'She', her: 'her', Her: 'Her' } : { she: 'he', She: 'He', her: 'his', Her: 'His' };
+function townName(v, y) {
+  const all = world.foundings.filter(f => f.village === v), f = all.filter(f => f.year <= y).pop() || all[0];
+  const elder = f.by.find(id => people[id].born <= f.year - 18);
+  return cap(run ? says(elder, S.SITES[v].named, base || run) : S.WORDS[S.SITES[v].named].form);
+}
+const homeOf = (id, y) => E.home(people[id], y)[1];
+const PLACE = ['', 'at the start of a word, before i or e', 'at the start of a word', 'at the start of a word, before another consonant', 'at the end of a word', 'between vowels, before i or e', 'between vowels', 'before another consonant',
+  'at the end of a word, after a consonant', 'after a consonant, before i or e', 'after a consonant', 'between consonants', 'in short words', 'in the first syllable when an i is coming', 'in the first syllable', 'in the first syllable, before another vowel',
+  'at the end of a word', 'later in a word when an i is coming', 'later in a word', 'later in a word, before another vowel'];
+const lispTells = l => l.to ? [it(l.sound), ' as ', it(l.to), ' ' + PLACE[l.place]] : ['no ', it(l.sound), ' ' + PLACE[l.place]];
+
+// ------------------------------------------------------------------ the map
+
+const map = $('map'), pen = map.getContext('2d'), share = $('share'), pen2 = share.getContext('2d');
+let W = 0, H = 0, tall = false, gap = 5, centre = [], label = [], toScreen = (x, y) => [x, y], routes = new Map();
+const SPIRAL = Array.from({ length: 120 }, (_, i) => [Math.cos(i * 2.39996) * Math.sqrt(i + .5), Math.sin(i * 2.39996) * Math.sqrt(i + .5)]);
+const stretch = Object.fromEntries(S.RIVER.map(r => [r.id, r]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function size(canvas, w, h) {
+  const d = Math.min(3, devicePixelRatio || 1);
+  canvas.width = w * d; canvas.height = h * d; canvas.style.height = h + 'px';
+  canvas.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+}
+function layout() {
+  W = map.parentElement.clientWidth; tall = W < 560;
+  H = tall ? clamp(innerHeight * .85, 560, 700) : clamp(innerHeight - 275, 500, Math.min(700, W * .8));
+  gap = tall ? 3.2 : clamp(W / 165, 4.1, 5.4);
+  toScreen = tall ? (x, y) => [58 + (y - 48) * (W - 80) / 464, 34 + x * (H - 60) / 1000]
+                  : (x, y) => [26 + x * (W - 30) / 1000, gap * 7 + 82 + (y - 48) * (H - gap * 14 - 136) / 464];
+  const off = gap * 7 + (tall ? 5 : 11);
+  centre = S.SITES.map(s => { const [x, y] = toScreen(...E.bend(stretch[s.stretch], s.along)); return tall ? [x + s.bank * off, y] : [x, y + s.bank * off]; });
+  routes = new Map();
+  placeLabels();
+  size(map, W, H);
+  size(share, W, 74);
+  $('now').style.height = '74px';
+}
+// A village's name goes above, below or beside it, wherever it covers least.
+function placeLabels() {
+  const r = gap * Math.sqrt(45) + 3, w = tall ? 60 : 88, h = tall ? 18 : 38, water = S.RIVER.flatMap(s => Array.from({ length: 41 }, (_, i) => toScreen(...E.bend(s, i / 40))));
+  const box = (v, k) => { const [x, y] = centre[v], [a, b] = [[x - w / 2, y - r - h], [x - w / 2, y + r], [x + r, y - h / 2], [x - r - w, y - h / 2]][k]; return [a, b, a + w, b + h]; };
+  const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const folk = centre.map(([x, y]) => [x - r, y - r, x + r, y + r]);
+  const cost = (v, k) => {
+    const b = box(v, k), natural = S.SITES[v].bank < 0 ? 0 : 1;
+    let t = k === natural ? 0 : k < 2 ? 60 : 90;
+    centre.forEach((_, u) => { if (u !== v) t += 2 * over(b, folk[u]) + 3 * over(b, box(u, label[u])); });
+    for (const [x, y] of water) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) t += 30;
+    return b[0] < 0 || b[1] < 0 || b[2] > W || b[3] > H ? t + 1e5 : t;
+  };
+  label = S.SITES.map(s => s.bank < 0 ? 0 : 1);
+  for (let round = 0; round < 6; round++) label.forEach((_, v) => label[v] = [0, 1, 2, 3].map(k => [cost(v, k), k]).sort((a, b) => a[0] - b[0])[0][1]);
+}
+const spotOf = ([, v, slot]) => [centre[v][0] + SPIRAL[slot][0] * gap, centre[v][1] + SPIRAL[slot][1] * gap];
+
+// The way by water between two villages.
+function route(a, b) {
+  const key = a * 100 + b;
+  if (routes.has(key)) return routes.get(key);
+  const line = id => id ? [...line(stretch[id].up), id] : [], A = S.SITES[a], B = S.SITES[b], la = line(A.stretch), lb = line(B.stretch), pts = [];
+  const go = (id, from, to) => { for (let i = 0; i <= 14; i++) pts.push(toScreen(...E.bend(stretch[id], from + (to - from) * i / 14))); };
+  let k = 0;
+  while (la[k] && la[k] === lb[k]) k++;
+  if (k === la.length && k === lb.length) go(A.stretch, A.along, B.along);
+  else {
+    if (k < la.length) { go(A.stretch, A.along, 0); for (let i = la.length - 2; i >= k; i--) go(la[i], 1, 0); }
+    if (k === lb.length) go(B.stretch, 1, B.along);
+    if (k === la.length) go(A.stretch, A.along, 1);
+    if (k < lb.length) { for (let i = k; i < lb.length - 1; i++) go(lb[i], 0, 1); go(B.stretch, 0, B.along); }
+  }
+  routes.set(key, pts);
+  return pts;
+}
+function along(pts, t) {
+  let total = 0;
+  const step = pts.map((p, i) => i ? Math.hypot(p[0] - pts[i-1][0], p[1] - pts[i-1][1]) : 0);
+  for (const s of step) total += s;
+  let left = t * total;
+  for (let i = 1; i < pts.length; i++) {
+    if (left <= step[i] || i === pts.length - 1) { const f = step[i] ? Math.min(1, left / step[i]) : 1; return [pts[i-1][0] + (pts[i][0] - pts[i-1][0]) * f, pts[i-1][1] + (pts[i][1] - pts[i-1][1]) * f]; }
+    left -= step[i];
+  }
+  return pts[0];
+}
+const TRIP = 3;                                                     // years a move takes on the map
+function spot(p, t) {
+  let k = 0;
+  while (k + 1 < p.stays.length && p.stays[k + 1][0] <= t) k++;
+  const here = spotOf(p.stays[k]), since = t - p.stays[k][0];
+  if (!k || since >= TRIP || still) return here;
+  const from = spotOf(p.stays[k - 1]);
+  return along([from, ...route(p.stays[k - 1][1], p.stays[k][1]), here], since / TRIP);
+}
+
+function draw() {
+  pen.clearRect(0, 0, W, H);
+  pen.lineCap = 'round';
+  // water
+  pen.fillStyle = pen.strokeStyle = COLOUR.water;
+  pen.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const y = i * 15, [px, py] = toScreen(952 + Math.sin(i * .9) * 7 + Math.sin(i * .37) * 9, y - 40);
+    if (tall) pen.lineTo(i ? i === 40 ? W : px : 0, py); else pen.lineTo(px, i ? i === 40 ? H : py : 0);
+  }
+  pen.lineTo(W, H); pen.lineTo(tall ? 0 : W, tall ? H : 0); pen.closePath(); pen.fill();
+  const wide = { trunk: 15, north: 11, south: 11, coast: 9 }, thin = tall ? .55 : W / 1000 + .15;
+  for (const r of S.RIVER) {
+    pen.lineWidth = (wide[r.id] || 7.5) * thin;
+    pen.beginPath();
+    for (let i = 0; i <= 30; i++) pen.lineTo(...toScreen(...E.bend(r, i / 30)));
+    if (!wide[r.id]) pen.lineTo(...toScreen(970, r.to[1]));
+    pen.stroke();
+  }
+  if (!world) return;
+
+  const y = Math.floor(year), dot = gap * .68;
+  // how the chosen person's word got to them
+  if (chosen >= 0 && known && view === 'word' && everTalks(people[chosen])) {
+    pen.strokeStyle = COLOUR.pale; pen.lineWidth = tall ? 1.5 : 2; pen.setLineDash([1, 6]);
+    for (const [a, b] of journey(chosen).hops) { pen.beginPath(); for (const q of route(a, b)) pen.lineTo(...q); pen.stroke(); }
+    pen.setLineDash([]);
+  }
+  // people
+  for (const id of living[y]) {
+    const p = people[id], [px, py] = spot(p, year);
+    const grown = p.born < 0 ? 1 : Math.min(1, .4 + (year - p.born) * .4), left = Math.min(1, (p.dies - year) / 2.5);
+    pen.globalAlpha = Math.max(.08, left);
+    pen.beginPath();
+    if (!talks(id, y) || !run) {
+      if (!run && p.born < 0) { pen.fillStyle = COLOUR.pale; pen.arc(px, py, dot, 0, 7); pen.fill(); continue; }
+      pen.strokeStyle = COLOUR.dim; pen.lineWidth = 1.2; pen.arc(px, py, dot * .72 * grown, 0, 7); pen.stroke();
+      continue;
+    }
+    const kind = view === 'change' ? differs.level[id] : known.kind[id];
+    if (only >= 0 && kind !== only) pen.globalAlpha *= .18;
+    pen.fillStyle = view === 'change' ? RAMP[kind] : FILL[kind];
+    pen.arc(px, py, dot, 0, 7); pen.fill();
+  }
+  pen.globalAlpha = 1;
+  // what each village mostly says
+  const mostly = local(y), big = tall ? 14 : 18, small = tall ? 0 : 13;
+  const write = (text, x, y, size, colour) => {
+    pen.font = `${size}px "Gentium Plus", Cambria, serif`; pen.lineJoin = 'round';
+    pen.strokeStyle = COLOUR.night; pen.lineWidth = 4; pen.strokeText(text, x, y);
+    pen.fillStyle = colour; pen.fillText(text, x, y);
+  };
+  for (let v = 0; v < centre.length; v++) {
+    const n = crowd[v][y];
+    if (!n) continue;
+    const [cx, cy] = centre[v], r = gap * Math.sqrt(Math.max(n, 24)) + 6, k = label[v];
+    pen.textAlign = k === 2 ? 'left' : k === 3 ? 'right' : 'center';
+    const x = k === 2 ? cx + r : k === 3 ? cx - r : cx, line = [cy - r, cy + r + big * .8, cy + (small ? 0 : big * .3), cy + (small ? 0 : big * .3)][k];
+    if (small) write(townName(v, y), x, k ? line + 16 : line - big - 1, small, COLOUR.soft);
+    write(mostly[v] || '', x, line, big, COLOUR.pale);
+  }
+  // whoever is talking
+  if (speaker >= 0) {
+    const [px, py] = spot(people[speaker], year), [cx, cy] = centre[homeOf(speaker, y)];
+    pen.strokeStyle = COLOUR.pale; pen.lineWidth = 2;
+    pen.beginPath(); pen.arc(cx, cy, gap * 7.2, 0, 7); pen.stroke();
+    pen.beginPath(); pen.arc(px, py, dot + 4, 0, 7); pen.stroke();
+  }
+  // whoever you are looking at, and their family
+  if (chosen >= 0) {
+    const p = people[chosen], near = [p.mother, p.father, ...p.kids, ...p.weddings.map(w => w[1])];
+    const ring = (id, r, w) => {
+      const q = people[id];
+      if (id < 0 || !q || y < q.born || y >= q.dies) return;
+      const [px, py] = spot(q, year);
+      pen.strokeStyle = COLOUR.pale; pen.lineWidth = w; pen.beginPath(); pen.arc(px, py, r, 0, 7); pen.stroke();
+    };
+    near.forEach(id => id >= 0 && ring(id, dot + 2, 1.2));
+    ring(chosen, dot + 4.5, 2.4);
+  }
+}
+let localAt = '', localIs = [];
+function local(y) {
+  const key = [y, word, run === base, !!run].join();
+  if (key === localAt) return localIs;
+  localAt = key;
+  if (!run) return localIs = centre.map((_, v) => crowd[v][y] ? S.WORDS[word].form : '');
+  const n = centre.map(() => new Map());
+  for (const id of living[y]) if (talks(id, y)) { const m = n[homeOf(id, y)], f = known.form[id]; m.set(f, (m.get(f) || 0) + 1); }
+  return localIs = n.map(m => [...m].sort((a, b) => b[1] - a[1])[0]?.[0]);
+}
+
+// ------------------------------------------------------------------ one word, everywhere and always
+
+const STEP = 10, SLICES = END / STEP + 1;
+function study(m) {
+  hush();
+  const old = S.WORDS[m].form, form = people.map(p => everTalks(p) ? says(p.id, m) : null), years = new Map();
+  for (const p of people) if (form[p.id] !== null) years.set(form[p.id], (years.get(form[p.id]) || 0) + Math.min(END, p.dies) - Math.max(0, p.mother < 0 ? 0 : p.born + 5));
+  const top = [...years].filter(([f]) => f !== old).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+  const kind = form.map(f => f === old ? 0 : top.includes(f) ? 1 + top.indexOf(f) : 4);
+  const over = Array.from({ length: 5 }, () => new Float64Array(SLICES)), all = new Float64Array(SLICES);
+  for (const p of people) if (form[p.id] !== null)
+    for (let i = Math.ceil(Math.max(0, p.mother < 0 ? 0 : p.born + 5) / STEP); i < SLICES && i * STEP < p.dies; i++) { over[kind[p.id]][i]++; all[i]++; }
+  known = { m, old, form, top, kind, over, all };
+  tellThread();
+}
+// How differently everyone talks because of the change you made.
+function compare() {
+  const level = new Uint8Array(people.length), n = new Uint8Array(people.length), yours = new Uint8Array(people.length), over = new Float64Array(SLICES), all = new Float64Array(SLICES);
+  const memo = new Map(), mark = run.meddled, lisp = !!change.lisp;
+  const mine = id => {
+    if (!memo.has(id)) { const s = run.sayings[id]; memo.set(id, (lisp ? s.lisp === mark : id === mark) || (s.was >= 0 && !s.parts && mine(s.was))); }
+    return memo.get(id);
+  };
+  for (const p of people) if (everTalks(p)) {
+    let d = 0;
+    for (let m = 0; m < M; m++) {
+      if (says(p.id, m) !== says(p.id, m, base)) d++;
+      if (mine(run.says[p.id * M + m])) yours[p.id] = 1;
+    }
+    n[p.id] = d; level[p.id] = d === 0 ? 0 : d === 1 ? 1 : d < 5 ? 2 : 3;
+    for (let i = Math.ceil(Math.max(0, p.mother < 0 ? 0 : p.born + 5) / STEP); i < SLICES && i * STEP < p.dies; i++) { all[i]++; if (d) over[i]++; }
+  }
+  differs = { level, n, yours, over, all };
+}
+
+function drawShare() {
+  pen2.clearRect(0, 0, W, 74);
+  if (!known) return;
+  const pad = 8, X = i => pad + i / (SLICES - 1) * (W - 2 * pad), bands = view === 'change' ? [differs.over] : known.over, all = view === 'change' ? differs.all : known.all;
+  const base = new Float64Array(SLICES);
+  bands.forEach((band, k) => {
+    if (!band.some(v => v)) return;
+    pen2.beginPath();
+    for (let i = 0; i < SLICES; i++) pen2.lineTo(X(i), 72 - 70 * (base[i] + band[i]) / (all[i] || 1));
+    for (let i = SLICES - 1; i >= 0; i--) pen2.lineTo(X(i), 72 - 70 * base[i] / (all[i] || 1));
+    pen2.closePath();
+    pen2.globalAlpha = only >= 0 && only !== k && view === 'word' ? .2 : 1;
+    pen2.fillStyle = view === 'change' ? RAMP[2] : FILL[k]; pen2.fill();
+    pen2.strokeStyle = COLOUR.night; pen2.lineWidth = 1.5; pen2.stroke();
+    for (let i = 0; i < SLICES; i++) base[i] += band[i];
+  });
+  pen2.globalAlpha = 1;
+  pen2.fillStyle = COLOUR.dim; pen2.fillRect(pad, 72.5, W - 2 * pad, 1);
+}
+
+// ------------------------------------------------------------------ what happened
+
+function firsts() {                                                 // who said a form first, who said it last
+  const first = new Map(), last = new Map();
+  for (const { child, year } of world.lessons) if (!first.has(known.form[child])) first.set(known.form[child], { id: child, year });
+  for (const p of people) { const f = known.form[p.id]; if (f !== null && (!last.has(f) || people[last.get(f)].dies < p.dies)) last.set(f, p.id); }
+  return { first, last };
+}
+function madeWords(r) {
+  const root = new Map(), find = id => { if (!root.has(id)) { const s = r.sayings[id]; root.set(id, s.parts ? id : s.was < 0 ? -1 : find(s.was)); } return root.get(id); };
+  const n = new Map();
+  for (const p of people) if (everTalks(p)) for (let m = 0; m < M; m++) { const k = find(r.says[p.id * M + m]); if (k >= 0) { const e = n.get(k) || { ever: 0, now: 0 }; e.ever++; if (p.dies > END) e.now++; n.set(k, e); } }
+  return [...n].map(([id, e]) => ({ ...r.sayings[id], ...e })).filter(s => s.ever >= 100).sort((a, b) => b.ever - a.ever);
+}
+const kenning = s => s.parts.map(k => gloss(run.sayings[k].word)).join('-');
+
+function chronicle() {
+  const crew = people.filter(p => p.mother < 0), here = sex => NUMBER[crew.filter(p => p.sex === sex && p.dies > 0).length], lost = crew.filter(p => p.dies <= 0);
+  const list = [{ year: 0, tell: () => [cap(here('f')) + ` women and ${here('m')} men get out of the boats.`, ...lost.flatMap(p => [' ', who(p.id), `, whose name meant “${gloss(p.named)}”, died on the way.`])] }];
+  world.foundings.forEach((f, i) => {
+    if (!i) return;
+    const again = world.foundings.some((g, j) => j < i && g.village === f.village);
+    list.push({ year: f.year, tell: () => again
+      ? [`${count(f.by.length, 'person', 'people')} from ${townName(f.from, f.year)} move into the empty houses at ${townName(f.village, f.year - 1)}.`]
+      : [`${count(f.by.length, 'person', 'people')} leave ${townName(f.from, f.year)} by boat and start ${townName(f.village, f.year)}. The name means “${gloss(S.SITES[f.village].named)}”.`] });
+  });
+  crowd.forEach((n, v) => { for (let y = 1; y <= END; y++) if (n[y - 1] && !n[y]) list.push({ year: y, tell: () => [`The last person leaves ${townName(v, y)}.`] }); });
+  if (run) {
+    const { first, last } = firsts();
+    for (const f of [known.old, ...known.top]) {
+      const a = first.get(f), z = last.get(f);
+      if (f !== known.old && a) {
+        const s = run.sayings[run.says[a.id * M + word]];
+        if (!s.parts) list.push({ year: a.year, tell: () => [who(a.id), ` is five. ${she(people[a.id]).She} hears `, it(E.written(run.sayings[s.was])), ' and says ', it(f), '.'] });
+      }
+      if (z !== undefined && people[z].dies <= END) list.push({ year: people[z].dies, tell: () => [who(z), ` dies at ${people[z].dies - people[z].born}, the last person to say `, it(f), '.'] });
+    }
+    known.top.forEach((f, k) => { for (let i = 1; i < SLICES; i++) if (known.over[k + 1][i] > known.all[i] / 2) { list.push({ year: i * STEP, tell: () => ['Most people on the river now say ', it(f), '.'] }); break; } });
+    for (const s of madeWords(run).slice(0, 6)) list.push({ year: s.year, tell: () => ['To ', who(s.by), `, five, “${gloss(s.word)}” and “${gloss(s.clash)}” sound the same. So ${she(people[s.by]).she} makes a new word: `, it(E.written(s)), `, ${kenning(s)}.`] });
+  }
+  events = list.sort((a, b) => a.year - b.year);
+}
+
+// ------------------------------------------------------------------ one person
+
+// Who a person's word came from, back to whoever first said it that way.
+function journey(id, m = word) {
+  const chain = [], hops = [], mine = run.sayings[run.says[id * M + m]], form = E.written(mine);
+  let p = id, start = mine;
+  while (start.was >= 0 && !start.parts && E.written(run.sayings[start.was]) === form) start = run.sayings[start.was];
+  for (;;) {
+    const from = run.from[p * M + m];
+    if (p === start.by || from < 0 || from === p) break;
+    const learnt = people[p].born + 5, now = homeOf(p, learnt), then = people[from].mother < 0 ? 0 : homeOf(from, people[from].born + 5);
+    if (now !== then) hops.push([then, now]);
+    chain.push(from);
+    p = from;
+  }
+  return { chain, hops, start, form };
+}
+// What a child settled on after listening, before any lisp or new-made word.
+function learnt(id, m) {
+  let s = base.sayings[base.says[id * M + m]];
+  while (s.by === id && (s.parts || s.lisp >= 0)) s = base.sayings[s.was];
+  return E.written(s);
+}
+function meet(id, go = false) {
+  chosen = id; only = -1;
+  if (go) year = clamp(people[id].born + 25, 0, Math.min(END, people[id].dies - 1));
+  tellPerson(); show(true);
+  if ($('person').getBoundingClientRect().top < 0) goTo($('person'));
+}
+function tellPerson() {
+  const box = $('person');
+  if (speech && box.contains(speech.button)) hush();
+  if (chosen < 0) {
+    box.replaceChildren(el('p', { textContent: 'Everyone on this river has a name, a mother and a way of talking. Tap a dot to meet them.' }),
+      el('button', { className: 'quiet', textContent: 'Meet someone', disabled: !run, onclick: () => { const now = living[Math.floor(year)].filter(id => talks(id, Math.floor(year))); meet(now[Math.floor(Math.random() * now.length)]); } }));
+    return;
+  }
+  const p = people[chosen], { She, she: they, her } = she(p), y = Math.floor(year), here = y >= p.born && y < p.dies, list = ids => ids.flatMap((id, i) => [i ? i === ids.length - 1 ? ' and ' : ', ' : '', who(id)]);
+  const life = [el('h2', { lang: 'und', textContent: nameOf(chosen) }), el('p', {}, `Named for “${gloss(p.named)}”. `,
+    p.mother < 0 ? `One of the twenty-four who set out in the boats, aged ${-p.born} the year they landed.` : [`Born in ${p.born} in ${townName(p.stays[0][1], p.born)} to `, who(p.mother), ' and ', who(p.father), '.'])];
+  const more = el('p');
+  p.weddings.forEach(([when, q], i) => {
+    const moved = p.stays.some(s => s[0] === when && when > 0 && homeOf(p.id, when - 1) !== s[1]);
+    more.append(`${i ? 'Then married' : 'Married'} `, who(q), ` in ${when}${moved ? ` and moved to ${townName(homeOf(p.id, when), when)}` : ''}. `);
+  });
+  if (p.kids.length) more.append(`Had ${count(p.kids.length, 'child', 'children')}: `, ...list(p.kids), '. ');
+  if (run !== base && nameOf(chosen) !== nameOf(chosen, base)) more.append(`Without your change ${they} would have been called `, it(nameOf(chosen, base)), '. ');
+  let elder = p, mothers = 0;
+  while (elder.mother >= 0) { elder = people[elder.mother]; mothers++; }
+  if (mothers > 1) more.append(`Mother to mother, ${mothers} women lead back to `, who(elder.id), ', who came in the boats. ');
+  more.append(p.dies > END ? `Still alive in the year 2000, aged ${END - p.born}.` : `Died in ${p.dies}, aged ${p.dies - p.born}.`);
+  const parts = [...life, more];
+  if (!here) parts.push(el('p', {}, el('button', { className: 'quiet', textContent: `Go to ${clamp(p.born + 25, 0, Math.min(END, p.dies - 1))}, ${they === 'she' ? 'her' : 'his'} time`, onclick: () => meet(chosen, true) })));
+
+  if (run && !everTalks(p)) parts.push(el('p', { textContent: `${She} is still too young to talk when this history ends.` }));
+  else if (run) {
+    const { chain, start, form } = journey(chosen), from = chain[0], line = el('p', {}, `For “${gloss(word)}” ${they} says `, it(form), '. ');
+    const kin = from === p.mother ? `, ${her} mother` : from === p.father ? `, ${her} father` : '';
+    if (start.by === chosen && start.parts) line.append(`${She} made it up, out of ${start.parts.map(k => `“${gloss(run.sayings[k].word)}”`).join(' and ')}.`);
+    else if (start.by === chosen) line.append(`${She} was the first. Everyone around ${they === 'she' ? 'her' : 'him'} said `, it(E.written(run.sayings[start.was])), '.');
+    else if (p.mother < 0) line.append('So does everyone in the boats.');
+    else {
+      line.append(`${She} got it from `, who(from), `${kin}. `);
+      if (start.by < 0) line.append(`It has come down through ${count(chain.length, 'person', 'people')} from the boats, unchanged.`);
+      else if (chain.length > 1) line.append(`It came down through ${count(chain.length, 'person', 'people')} from `, who(start.by),
+        ...(start.parts ? [`, who made it up in ${start.year}.`] : [', who heard ', it(E.written(run.sayings[start.was])), ` in ${start.year} and got it wrong.`]));
+    }
+    const id = chosen, him = they === 'she' ? 'her' : 'him', poem = S.POEM.map(l => el('p', {}, it(l.words.map(m => says(id, m)).join(' ')), el('span', { textContent: l.en })));
+    const whole = el('details', { className: 'poem' }, el('summary', { textContent: `The poem, the way ${they} says it` }), ...poem);
+    parts.push(line, el('div', { className: 'chips' }, hear(`Hear ${him} say it`, b => aloud(b, [{ id, lines: [[says(id, word)]] }])),
+      hear(`Hear ${him} say the poem`, b => { whole.open = true; sayPoem(b, id, poem); })), whole);
+    if (p.mother >= 0) {
+      const slips = E.mistakes(learnt(chosen, word)).sort((a, b) => b.weight - a.weight).slice(0, 6), lisps = E.possibleLisps(base, chosen).filter(l => l.words > 2).sort((a, b) => b.words * b.weight - a.words * a.weight).slice(0, 3);
+      parts.push(el('p', { textContent: `What if, at five, ${they} had misheard “${gloss(word)}” as` }), el('div', { className: 'chips' }, slips.map(s => el('button', { className: 'quiet', onclick: () => meddle({ word, to: s.form }) }, it(s.form)))));
+      if (lisps.length) parts.push(el('p', { textContent: 'Or had a lisp, and always said' }), el('div', { className: 'chips' }, lisps.map(l => el('button', { className: 'quiet', onclick: () => meddle({ lisp: l }) }, ...lispTells(l)))));
+    }
+  }
+  box.replaceChildren(...parts);
+}
+
+// ------------------------------------------------------------------ voices
+
+let audio = null, speech = null, speaker = -1;
+function hush() {
+  if (!speech) return;
+  const { out, nodes, timers, button, label, after } = speech, now = audio.currentTime;
+  out.gain.setTargetAtTime(0, now, .012);                           // fade, so that cutting someone short doesn't click
+  nodes.forEach(n => n.stop(now + .08));
+  timers.forEach(clearTimeout);
+  button.textContent = label;
+  speech = null; speaker = -1;
+  after?.();
+}
+// One thing after another. Each is worked out while the one before it is being said. The same button again stops it.
+async function aloud(button, parts, after) {
+  const again = speech?.button === button;
+  hush(); pause();
+  if (again) return;
+  audio ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+  audio.resume();
+  const out = audio.createGain(), mine = speech = { out, nodes: [], timers: [], button, label: button.textContent, after };
+  const later = (f, at) => mine.timers.push(setTimeout(f, Math.max(0, (at - audio.currentTime) * 1000)));
+  out.connect(audio.destination);
+  button.style.minWidth = button.offsetWidth + 'px'; button.textContent = 'Stop';
+  let at = audio.currentTime + .08;
+  for (const { lines, id, when = Math.floor(year), tell } of parts) {
+    const p = people[id], sound = Voice.speak(lines, Voice.of(p, clamp(when, p.born + 5, p.dies - 1))), buffer = audio.createBuffer(1, sound.length, Voice.RATE), node = audio.createBufferSource();
+    buffer.copyToChannel(sound, 0); node.buffer = buffer; node.connect(out);
+    at = Math.max(at, audio.currentTime + .03);
+    node.start(at); mine.nodes.push(node);
+    if (tell) later(tell, at);
+    at += buffer.duration;
+    await new Promise(r => later(r, at - .4));
+    if (speech !== mine) return;
+  }
+  later(() => speech === mine && hush(), at);
+}
+// The word goes down the river: one voice from every village, the way that village mostly says it.
+$('hear').onclick = () => {
+  const y = Math.floor(year), mostly = local(y), parts = [];
+  world.far[0].map((d, v) => [d, v]).sort((a, b) => a[0] - b[0]).forEach(([, v]) => {
+    const voices = living[y].filter(id => talks(id, y) && homeOf(id, y) === v && known.form[id] === mostly[v]);
+    if (!voices.length) return;
+    const id = voices[Math.floor(Math.random() * voices.length)];
+    parts.push({ lines: [[mostly[v]]], id, tell: () => { speaker = id; draw(); } });
+  });
+  aloud($('hear'), parts, draw);
+};
+const sayPoem = (button, id, lines) => aloud(button, S.POEM.map((l, i) => ({ id, lines: [{ words: l.words.map(m => says(id, m)), ask: l.en.endsWith('?') }], tell: () => lines.forEach((p, k) => p.classList.toggle('now', k === i)) })), () => lines.forEach(p => p.classList.remove('now')));
+
+// ------------------------------------------------------------------ changing one childhood
+
+const rest = (() => { const c = new MessageChannel(), q = []; c.port1.onmessage = () => q.shift()(); return () => new Promise(r => { q.push(r); c.port2.postMessage(0); }); })();
+async function unroll(steps, tell) {                                // run history without freezing the page
+  let t = performance.now(), r = steps.next();
+  while (!r.done) {
+    if (performance.now() - t > 24) { tell(r.value.done); await rest(); t = performance.now(); }
+    r = steps.next();
+  }
+  return r.value;
+}
+let busy = false;
+async function meddle(what) {
+  if (busy) return;
+  busy = true; stop(); hush();
+  const child = chosen, lesson = world.lessons.find(l => l.child === child), box = $('change');
+  const wait = el('p', { textContent: 'Living it all again' });
+  box.hidden = false; box.replaceChildren(wait);
+  box.scrollIntoView({ block: 'nearest' });
+  const other = await unroll(E.talk(S, world, seed, {}, { base, child, ...(what.lisp ? { lisp: what.lisp } : { word: what.word, to: what.to }) }), d => wait.textContent = `Living it all again: year ${Math.round(d * END)}`);
+  run = other; change = { ...what, child, year: lesson.year }; view = 'change'; only = -1;
+  study(word); compare(); chronicle(); year = Math.max(0, lesson.year - 1);
+  busy = false;
+  tellPerson(); show(true); drawShare(); play();
+}
+function tellChange() {
+  const box = $('change');
+  if (!change || busy) { if (!busy) box.hidden = true; return; }
+  const { child, lisp, to } = change, y = Math.floor(year), now = living[y].filter(id => talks(id, y)), P = she(people[child]);
+  const different = now.filter(id => differs.n[id]).length, each = Math.round(now.reduce((t, id) => t + differs.n[id], 0) / (different || 1)), yours = now.filter(id => differs.yours[id]).length;
+  const what = lisp ? [who(child), ' always says ', ...lispTells(lisp), '.'] : [who(child), ' says ', it(to), ` for “${gloss(change.word)}”, not `, it(says(child, change.word, base)), '.'];
+  const state = y < change.year ? 'Nothing has changed yet.'
+    : !different && !yours ? 'By now it is as if it never happened.'
+    : `Now ${different.toLocaleString('en')} of ${count(now.length, 'person', 'people')} say something they would not have said${different > 1 && each > 1 ? `, in about ${each} of their ${M} words` : ''}. ` + (yours ? `${yours.toLocaleString('en')} still ${yours === 1 ? 'talks' : 'talk'} ${P.her} way.` : `Nobody talks ${P.her} way any more.`);
+  box.hidden = false;
+  box.replaceChildren(el('p', {}, `Your change, in ${change.year}: `, ...what), el('p', { textContent: state }),
+    el('div', { className: 'chips', style: 'margin:0' }, el('button', { className: 'quiet', textContent: view === 'change' ? `Show how they say “${gloss(word)}”` : 'Show who it changed', onclick: () => { view = view === 'change' ? 'word' : 'change'; only = -1; show(true); drawShare(); } }),
+      el('button', { className: 'quiet', textContent: 'Put it back', onclick: () => { run = base; change = null; view = 'word'; only = -1; study(word); chronicle(); tellPerson(); show(true); drawShare(); } })));
+}
+
+// ------------------------------------------------------------------ putting it on the page
+
+function tellWays() {
+  const y = Math.floor(year), box = $('ways');
+  if (!known) return box.replaceChildren();
+  if (view === 'change') return box.replaceChildren(...['same words as before', 'one word different', 'two to four', 'five or more'].map((t, i) => { const k = el('span', { className: 'key', textContent: t }); k.style.setProperty('--c', RAMP[i]); return k; }));
+  const n = [0, 0, 0, 0, 0], others = new Set();
+  for (const id of living[y]) if (talks(id, y)) { n[known.kind[id]]++; if (known.kind[id] === 4) others.add(known.form[id]); }
+  const names = [known.old, ...known.top];
+  box.replaceChildren(...[0, 1, 2, 3, 4].filter(k => n[k] || k === only).map(k => {
+    const b = el('button', { className: 'way', onclick: () => { only = only === k ? -1 : k; show(true); drawShare(); } }, k < 4 ? it(names[k]) : `${others.size} other ${others.size === 1 ? 'way' : 'ways'}`, el('small', { textContent: n[k].toLocaleString('en') }));
+    b.style.setProperty('--c', FILL[k]); b.setAttribute('aria-pressed', only === k);
+    return b;
+  }));
+}
+function tellChronicle() {
+  const y = Math.floor(year), past = events.filter(e => e.year <= y).slice(chosen >= 0 || change ? -1 : -3).reverse();
+  $('chronicle').replaceChildren(...past.map(e => el('li', {}, el('span', { textContent: e.year }), el('span', {}, ...e.tell()))));
+}
+function show(all = false) {
+  const y = Math.floor(year);
+  draw();
+  if (!all && y === shownYear) return;
+  shownYear = y;
+  $('year').value = y;
+  $('now').style.left = 8 + y / END * (W - 16) - 1 + 'px';
+  tellWays(); tellChronicle(); tellChange();
+}
+
+let playing = 0, before = 0;
+function play() {
+  if (playing || !run) return;
+  hush();
+  if (year >= END) year = 0;
+  $('pass').textContent = 'Stop';
+  before = performance.now();
+  const tick = t => {
+    year = Math.min(END, year + Math.min(.1, (t - before) / 1000) * (view === 'change' ? 24 : 12)); before = t;
+    show();
+    if (year >= END) return stop();
+    playing = requestAnimationFrame(tick);
+  };
+  playing = requestAnimationFrame(tick);
+}
+function pause() { cancelAnimationFrame(playing); playing = 0; if (run) $('pass').textContent = 'Let time pass'; }
+function stop() { pause(); if (world) tellPerson(); }
+$('pass').onclick = () => playing ? stop() : play();
+$('year').oninput = e => { stop(); hush(); year = +e.target.value; show(); };
+$('word').append(...S.WORDS.map((w, i) => el('option', { value: i, textContent: w.gloss, selected: i === word })));
+$('word').onchange = e => { hush(); word = +e.target.value; only = -1; if (run) { study(word); chronicle(); tellPerson(); } show(true); drawShare(); };
+
+const nearest = e => {
+  const box = map.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  let best = -1, d = e.pointerType === 'touch' ? 22 : 11;
+  if (world) for (const id of living[Math.floor(year)]) { const [px, py] = spot(people[id], year), q = Math.hypot(px - x, py - y); if (q < d) { d = q; best = id; } }
+  return best;
+};
+map.onclick = e => { const id = nearest(e); if (id >= 0) meet(id); };
+map.onpointermove = e => {
+  if (e.pointerType === 'touch') return;
+  const id = nearest(e), tip = $('tip');
+  tip.hidden = id < 0;
+  if (id < 0) return;
+  const [px, py] = spot(people[id], year), age = Math.floor(year) - people[id].born, talking = run && talks(id, Math.floor(year));
+  tip.replaceChildren(`${nameOf(id)}, ${age}${talking ? ': ' : ''}`, talking ? view === 'change' ? count(differs.n[id], 'word') + ' different' : it(known.form[id]) : '');
+  tip.style.left = clamp(px, 60, W - 60) + 'px'; tip.style.top = py + 'px';
+};
+map.onpointerleave = () => $('tip').hidden = true;
+let scrubbing = false;
+const yearAt = e => clamp((e.clientX - share.getBoundingClientRect().left - 8) / (W - 16), 0, 1) * END;
+share.onpointerdown = e => { stop(); hush(); scrubbing = true; share.setPointerCapture(e.pointerId); year = yearAt(e); show(); };
+share.onpointermove = e => {
+  if (scrubbing) { year = yearAt(e); show(); }
+  if (!known) return;
+  const y = yearAt(e), i = Math.round(y / STEP), tip = $('when'), names = [known.old, ...known.top, 'other ways'], all = view === 'change' ? differs.all[i] : known.all[i];
+  const parts = view === 'change' ? [`${Math.round(100 * differs.over[i] / all)}% of people changed`] : known.over.map((b, k) => [names[k], b[i] / all]).filter(x => x[1] >= .005).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f, s]) => `${f} ${Math.round(100 * s)}%`);
+  tip.hidden = false; tip.textContent = `${i * STEP}: ${parts.join(', ')}`;
+  tip.style.left = clamp(8 + y / END * (W - 16), 110, W - 110) + 'px'; tip.style.top = '8px';
+};
+share.onpointerup = share.onpointercancel = () => scrubbing = false;
+share.onpointerleave = () => $('when').hidden = true;
+
+// Who the people of the year 2000 come from.
+function tellWomen() {
+  const first = new Int32Array(people.length), boats = new Int32Array(people.length), steps = new Int32Array(people.length);
+  for (const p of people) {
+    const old = p.mother < 0;
+    first[p.id] = old ? p.id : first[p.mother]; steps[p.id] = old ? 0 : steps[p.mother] + 1;
+    boats[p.id] = old ? 1 << p.id : boats[p.mother] | boats[p.father];
+  }
+  const now = living[END], bits = x => x.toString(2).replace(/0/g, '').length, everyone = bits(now.reduce((a, id) => a & boats[id], -1)), anyone = bits(now.reduce((a, id) => a | boats[id], 0));
+  const women = people.filter(p => p.mother < 0 && p.sex === 'f').map(p => ({ p, line: now.filter(id => first[id] === p.id).length })).sort((a, b) => b.line - a.line || b.p.kids.length - a.p.kids.length);
+  const lines = women.filter(w => w.line).length, long = Math.round(now.reduce((t, id) => t + steps[id], 0) / now.length);
+  $('women').hidden = false;
+  $('kin').textContent = (everyone === anyone ? `Of the twenty-four who set out, ${anyone} have descendants in the year 2000, and each of those ${anyone} is an ancestor of every single person alive. They are all one family, and they no longer talk alike.` : `Of the twenty-four who set out, ${everyone} are ancestors of every single person alive in the year 2000.`)
+    + ` Count only mothers and the lines are thinner. ${cap(NUMBER[lines])} of the twelve women ${lines === 1 ? 'has' : 'have'} an unbroken line of daughters, about ${long} mothers long.`;
+  $('lines').replaceChildren(...women.map(({ p, line }) => el('tr', {}, el('td', {}, el('button', { className: 'who', textContent: nameOf(p.id), onclick: () => visit(p.id, 0) }), ` “${gloss(p.named)}”`), el('td', { textContent: p.kids.length }), el('td', { textContent: line.toLocaleString('en') }))));
+}
+// The youngest girl who can talk, and every mother behind her.
+let thread = [];
+function tellThread() {
+  if (!thread.length) {
+    let id = living[END].filter(id => people[id].sex === 'f' && people[id].mother >= 0 && talks(id, END)).reduce((a, b) => people[b].born > people[a].born ? b : a);
+    for (; id >= 0; id = people[id].mother) thread.unshift(id);
+  }
+  const last = thread.at(-1), age = END - people[last].born;
+  $('behind').textContent = `${nameOf(last)} is ${NUMBER[age] || age} in the year 2000. Behind her are ${thread.length - 1} mothers, each the daughter of the one before, back to ${nameOf(thread[0])}, who came in the boats. This is how they all say “${gloss(word)}”. The bright ones say it differently from their mothers.`;
+  $('thread').replaceChildren(...thread.map((id, i) => {
+    const p = people[id], b = el('button', { className: 'way', onclick: () => visit(id, clamp(p.born + 25, 0, Math.min(END, p.dies - 1))) }, el('small', { textContent: nameOf(id) }), it(known.form[id]));
+    b.classList.toggle('new', i > 0 && known.form[id] !== known.form[thread[i - 1]]);
+    b.style.setProperty('--c', FILL[known.kind[id]]);
+    return el('li', {}, b);
+  }));
+}
+// Each speaks as she did when her daughter was five and learning to talk.
+$('heard').onclick = () => {
+  const items = [...$('thread').querySelectorAll('button')], light = now => items.forEach((b, i) => b.classList.toggle('now', i === now));
+  aloud($('heard'), thread.map((id, i) => ({ id, when: i + 1 < thread.length ? people[thread[i + 1]].born + 5 : END, lines: [[known.form[id]]], tell: () => light(i) })), () => light(-1));
+};
+const goTo = place => place.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+function visit(id, y) { stop(); hush(); year = y; meet(id); goTo(matchMedia('(max-width:860px)').matches ? $('person') : document.body); }
+
+function tellMade() {
+  const list = madeWords(base).slice(0, 6);
+  $('making').hidden = !list.length;
+  $('made').replaceChildren(...list.map(s => el('li', {}, el('h3', {}, it(E.written(s))), el('p', { className: 'means', textContent: `${kenning(s)}, for “${gloss(s.word)}”` }),
+    el('p', {}, el('button', { className: 'who', textContent: nameOf(s.by), onclick: () => { word = s.word; $('word').value = word; study(word); chronicle(); drawShare(); visit(s.by, s.year); } }),
+      `, five years old, said it first in ${s.year}, when “${gloss(s.word)}” and “${gloss(s.clash)}” were both `, it(E.written(base.sayings[s.was])), `. ${s.ever.toLocaleString('en')} people have said it since${s.now ? `, and ${s.now.toLocaleString('en')} still do` : ''}.`),
+      hear(`Hear ${people[s.by].sex === 'f' ? 'her' : 'him'} at five`, b => { stop(); year = s.year; show(true); aloud(b, [{ id: s.by, lines: [[E.written(s)]] }]); }))));
+}
+// How far one mistake has spread. From answers.jsonl: 61 mistakes that left a trace, 60 worlds with new dice, 15 traces without habits.
+const SPREAD = { years: [0, 50, 100, 200, 400, 700, 1000], lines: [
+  { name: 'New dice for everybody', colour: ink('soft'), at: [0, 34.2, 46.7, 52.4, 57.4, 60.7, 61.9], label: 65 },
+  { name: 'One word misheard', colour: ink('one'), at: [0, .1, .9, 8.4, 31.2, 44.7, 49], label: 29 },
+  { name: 'The same, without habits', colour: ink('two'), at: [0, 0, 0, .1, .3, .9, 2], label: 5 },
+] };
+const percent = v => (v && v < 1 ? 'under 1' : Math.round(v)) + '%';
+function drawRipple() {
+  const { years, lines } = SPREAD, svg = $('ripple'), tip = $('ripples'), w = svg.clientWidth, X = y => 40 + y / 1000 * (w - 58), Y = v => 264 - v / 70 * 246;
+  const put = (tag, a, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); if (text) e.textContent = text; svg.append(e); return e; };
+  svg.replaceChildren(); tip.hidden = true;
+  for (const v of [0, 20, 40, 60]) { put('line', { x1: X(0), x2: X(1000), y1: Y(v), y2: Y(v), stroke: ink('line') }); put('text', { x: X(0) - 7, y: Y(v) + 5, 'text-anchor': 'end' }, v + '%'); }
+  for (const y of [0, 200, 400, 600, 800, 1000]) put('text', { x: X(y), y: 289, 'text-anchor': 'middle' }, y ? y : 'year 0');
+  const cross = put('line', { y1: Y(70), y2: Y(0), stroke: ink('soft'), 'stroke-dasharray': '2 4', visibility: 'hidden' });
+  for (const l of lines) {
+    put('path', { d: 'M' + years.map((y, i) => X(y) + ' ' + Y(l.at[i])).join('L'), fill: 'none', stroke: l.colour, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+    years.forEach((y, i) => i && put('circle', { cx: X(y), cy: Y(l.at[i]), r: 4.5, fill: l.colour, stroke: ink('night'), 'stroke-width': 2 }));
+    put('text', { x: X(1000), y: Y(l.label), 'text-anchor': 'end', class: 'name' }, l.name);
+  }
+  svg.onpointermove = e => {
+    const at = (e.clientX - svg.getBoundingClientRect().left - 40) / (w - 58) * 1000, i = years.reduce((b, y, k) => k && Math.abs(y - at) < Math.abs(years[b] - at) ? k : b, 1), x = X(years[i]);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    tip.hidden = false;
+    tip.replaceChildren(`After ${years[i]} years`, ...lines.map(l => { const k = el('span', { className: 'key', textContent: `${percent(l.at[i])} ${l.name.toLowerCase()}` }); k.style.setProperty('--c', l.colour); return k; }));
+    tip.style.left = clamp(x > w / 2 ? x - tip.offsetWidth - 12 : x + 12, 0, w - tip.offsetWidth) + 'px'; tip.style.top = svg.getBoundingClientRect().bottom - svg.parentElement.getBoundingClientRect().top + 6 + 'px';      // below, where it hides nothing
+  };
+  svg.onpointerleave = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
+}
+$('numbers').append(el('tr', {}, ...['After', ...SPREAD.lines.map(l => l.name)].map(textContent => el('th', { textContent }))),
+  ...SPREAD.years.slice(1).map((y, i) => el('tr', {}, el('td', { textContent: y + ' years' }), ...SPREAD.lines.map(l => el('td', { textContent: percent(l.at[i + 1]) })))));
+
+function again() { layout(); drawRipple(); if (world) { show(true); drawShare(); } else draw(); }
+addEventListener('resize', again);
+document.fonts?.ready.then(() => world && show(true));
+addEventListener('hashchange', () => { scrollTo(0, 0); location.reload(); });
+
+(async function begin() {
+  layout(); draw(); drawRipple();
+  $('foot').replaceChildren(el('a', { href: `#river-${seed + 1}`, textContent: 'Start another river' }), ', with other people, or see ', el('a', { href: '../delta/index.html', textContent: 'the first one' }), ', where I wrote every change by hand.');
+  await rest(); await new Promise(r => setTimeout(r, 30));
+  world = E.settle(S, seed); people = world.people;
+  living = Array.from({ length: END + 1 }, () => []);
+  crowd = S.SITES.map(() => new Int16Array(END + 1));
+  for (const p of people) for (let y = Math.max(0, p.born); y <= END && y < p.dies; y++) { living[y].push(p.id); crowd[homeOf(p.id, y)][y]++; }
+  chronicle(); tellPerson(); show(true);
+  const done = await unroll(E.talk(S, world, seed), d => $('pass').textContent = `Two thousand years are passing: ${Math.round(d * END)}`);
+  base = run = done;
+  study(word); chronicle(); tellPerson(); tellWomen(); tellMade(); show(true); drawShare();
+  $('pass').disabled = $('hear').disabled = false; $('pass').textContent = 'Let time pass';
+})();
+</script>
+</body>
+</html>

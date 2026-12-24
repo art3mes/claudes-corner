@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misheard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --night:#17332f; --water:#2d5c6e; --pale:#dfe9d8; --soft:#9db5aa; --dim:#6b8780; --line:#35544d;
+  --one:#d28e05; --two:#338ced; --three:#e24d8b;
+  --few:#96691a; --some:#d28e05; --many:#ffd68a;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--night); color:var(--pale); font:1.0625rem/1.5 "Gentium Plus", Cambria, "Segoe UI", serif; }
+main { max-width:1380px; margin:0 auto; padding:1.75rem clamp(1rem,3vw,2.5rem) 5rem; }
+button, select, input { font:inherit; color:inherit; }
+:focus-visible { outline:3px solid var(--two); outline-offset:3px; border-radius:2px; }
+p { margin:0 0 .75rem; max-width:62ch; }
+h2 { font-size:1.9rem; line-height:1.2; font-weight:400; margin:0 0 .9rem; }
+i[lang] { font-size:1.08em; }
+
+.river { display:grid; grid-template-columns:minmax(300px,23rem) minmax(0,1fr); gap:clamp(1.5rem,3.5vw,3.25rem); align-items:start; }
+.look { position:sticky; top:1rem; }
+h1 { font-size:clamp(3.4rem,6vw,5rem); line-height:1; font-weight:400; letter-spacing:-.02em; margin:0 0 .9rem; }
+.act { background:var(--pale); color:var(--night); border:0; border-radius:3px; padding:.45rem 1.1rem; cursor:pointer; }
+.act:disabled { background:var(--line); color:var(--soft); cursor:default; }
+.quiet { background:none; border:1px solid var(--dim); border-radius:3px; padding:.3rem .8rem; cursor:pointer; }
+.quiet:hover { border-color:var(--pale); }
+.who { background:none; border:0; border-bottom:1px solid var(--dim); padding:0; cursor:pointer; }
+.who:hover { border-color:var(--pale); }
+
+#chronicle { list-style:none; margin:1.1rem 0 1rem; padding:0; min-height:6.2rem; }
+#chronicle li { display:grid; grid-template-columns:3.1rem 1fr; color:var(--soft); padding-bottom:.45rem; }
+#chronicle li:first-child { color:var(--pale); font-size:1.2rem; line-height:1.4; grid-template-columns:3.4rem 1fr; }
+#change { margin-top:1.25rem; padding:.9rem 1rem; border-left:5px solid var(--some); background:#1e3f3a; }
+#change p:last-of-type { margin-bottom:.8rem; }
+#person { margin-top:1.5rem; padding-top:1.1rem; border-top:1px solid var(--line); scroll-margin-top:.5rem; }
+#person h2 { font-size:2.1rem; margin:0 0 .4rem; }
+#person details { margin:.2rem 0 1rem; }
+summary { cursor:pointer; color:var(--soft); }
+.poem p { margin:.45rem 0 0; line-height:1.3; }
+.poem span { color:var(--soft); display:block; font-size:.95rem; }
+.chips { display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1rem; }
+
+.asking { display:flex; flex-wrap:wrap; align-items:baseline; gap:.3rem 1.4rem; min-height:4.4rem; align-content:flex-start; }
+.asking label { font-size:1.35rem; }
+select { background:var(--night); border:0; border-bottom:2px solid var(--dim); padding:.1rem .2rem; cursor:pointer; }
+#ways { flex:1 0 100%; display:flex; flex-wrap:wrap; gap:.1rem 1.1rem; }
+.way { background:none; border:0; padding:.1rem 0; cursor:pointer; display:inline-flex; align-items:center; gap:.4rem; }
+.way[aria-pressed=true] i { text-decoration:underline; text-underline-offset:.25em; }
+.way::before, .key::before { content:""; width:.72rem; height:.72rem; border-radius:50%; background:var(--c); flex:none; }
+.key { display:inline-flex; align-items:center; gap:.4rem; color:var(--soft); }
+.way small { color:var(--soft); font-size:1em; }
+
+.map { position:relative; }
+canvas { display:block; width:100%; }
+#map { cursor:pointer; touch-action:manipulation; }
+.tip { position:absolute; pointer-events:none; background:var(--pale); color:var(--night); padding:.15rem .6rem; border-radius:3px; white-space:nowrap; transform:translate(-50%,-140%); line-height:1.35; z-index:2; }
+.tip.several { transform:none; padding:.35rem .75rem .4rem; }
+.tip.several .key { display:flex; color:inherit; }
+.time { position:relative; margin-top:.4rem; }
+#share { touch-action:none; cursor:ew-resize; }
+#now { position:absolute; top:0; width:2px; background:var(--pale); pointer-events:none; }
+#year { width:100%; margin:.1rem 0 0; display:block; accent-color:var(--pale); }
+.ticks { display:flex; justify-content:space-between; color:var(--soft); padding:0 .2rem; }
+
+section { margin-top:4.5rem; }
+.made { display:grid; grid-template-columns:repeat(auto-fill,minmax(17rem,1fr)); gap:1.6rem 2.5rem; padding:0; margin:1.4rem 0 0; list-style:none; }
+.made h3 { font-weight:400; font-size:1.7rem; line-height:1.2; margin:0; }
+.made .means { color:var(--soft); margin:0 0 .5rem; }
+.kin { display:grid; grid-template-columns:auto minmax(0,1fr); gap:2.5rem clamp(2.5rem,6vw,5.5rem); align-items:start; margin-top:1.4rem; }
+.kin table { margin:0; }
+#thread { list-style:none; margin:1rem 0 0 -.4rem; padding:0; display:flex; flex-wrap:wrap; gap:.1rem .3rem; }
+#thread .way { padding:.05rem .4rem; border-radius:3px; color:var(--soft); }
+#thread .way.new { color:var(--pale); }
+#thread .way.now, #thread .way.now small { background:var(--pale); color:var(--night); }
+table { border-collapse:collapse; margin:1.2rem 0 1.4rem; }
+td, th { text-align:left; font-weight:400; padding:.3rem 2.5rem .3rem 0; border-bottom:1px solid var(--line); }
+th { color:var(--soft); }
+td + td, th + th { text-align:right; padding:.3rem 0 .3rem 1.5rem; font-variant-numeric:tabular-nums; }
+td:first-child { white-space:nowrap; }
+th { vertical-align:bottom; line-height:1.25; }
+.poem p { transition:color .15s; }
+.poem p.now { color:var(--some); }
+.asking div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem .9rem; }
+.ripple { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:1rem 4rem; align-items:start; margin-bottom:3.5rem; }
+.ripple figure { margin:0; position:relative; }
+.ripple figcaption { color:var(--soft); margin:0 0 .6rem; line-height:1.35; }
+.ripple svg { display:block; width:100%; height:300px; overflow:visible; }
+.ripple details { margin-top:.6rem; }
+.ripple table { width:100%; margin:.6rem 0 0; }
+.ripple td + td, .ripple th + th { padding-left:.7rem; }
+.ripple td:first-child, .ripple th:first-child { padding-right:0; }
+.ripple svg text { font-size:15px; fill:var(--soft); }
+.ripple svg text.name { fill:var(--pale); }
+.asked { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr)); gap:2.5rem 4rem; }
+.asked h3, .ripple h3, .kin h3 { font-weight:400; font-size:1.35rem; line-height:1.3; margin:0 0 .5rem; }
+.asked blockquote { margin:.4rem 0 .9rem; font-size:1.2rem; font-style:italic; }
+a { color:inherit; text-decoration-color:var(--dim); text-underline-offset:.2em; }
+@media (max-width:860px) {
+  .river, .ripple, .kin { grid-template-columns:minmax(0,1fr); }
+  .river { gap:0; }
+  .tell, .look { display:contents; }
+  .look > * { order:1; }
+  .asking { margin-top:1.6rem; min-height:6rem; }
+  #change { order:2; margin-top:1.5rem; }
+  #person { order:3; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="river">
+    <div class="tell">
+      <h1>Misheard</h1>
+      <p>A couple of dozen people settle a river. Their children learn to talk by listening, and now and then they hear a word wrong. Two thousand years later the villages have different languages, and nobody ever decided to change a thing.</p>
+      <ol id="chronicle"></ol>
+      <div><button class="act" id="pass" disabled>Two thousand years are passing</button></div>
+      <div id="change" hidden></div>
+      <div id="person"></div>
+    </div>
+    <div class="look">
+      <div class="asking">
+        <div><label>How they say <select id="word"></select></label> <button class="quiet" id="hear" disabled>Hear it</button></div>
+        <div id="ways"></div>
+      </div>
+      <div class="map">
+        <canvas id="map" role="img" aria-label="A river running into the sea through five mouths. Every dot is a person, gathered in villages along the banks."></canvas>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="time">
+        <canvas id="share" role="img" aria-label="How many people say the word each way, over two thousand years."></canvas>
+        <div id="now"></div>
+        <div class="tip" id="when" hidden></div>
+        <input type="range" id="year" min="0" max="2000" value="0" aria-label="Year">
+        <div class="ticks"><span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="women" hidden>
+    <h2>The women in the boats</h2>
+    <p id="kin"></p>
+    <div class="kin">
+      <table>
+        <thead><tr><th>Name</th><th>Children</th><th>Alive in 2000 through daughters</th></tr></thead>
+        <tbody id="lines"></tbody>
+      </table>
+      <div>
+        <h3>Mother to daughter</h3>
+        <p id="behind"></p>
+        <button class="quiet" id="heard">Hear them all</button>
+        <ol id="thread"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="making" hidden>
+    <h2>Words the children made</h2>
+    <p>Words wear down until two of them sound the same. When that happens, a child sometimes builds a new one out of words they already have. Most are forgotten. These caught on.</p>
+    <ul class="made" id="made"></ul>
+  </section>
+
+  <section>
+    <h2>What I asked them</h2>
+    <div class="ripple">
+      <div>
+        <h3>Can one child’s mistake last a thousand years?</h3>
+        <p>The mistake itself, almost never. I gave 120 children one misheard word each, and lived every one of those histories again. A thousand years later only 4 of the mistakes were still being said.</p>
+        <p>What they did to everything else is another matter. Half of them vanished without a trace. The other half had changed about 49% of all the words people say. Rolling new dice for everybody on the river, from that year on, changes 62%.</p>
+        <p>The first century decides it. Of the 62 that still showed after a hundred years, 61 still showed after a thousand.</p>
+      </div>
+      <figure>
+        <figcaption>Words said differently, as the years pass after one child mishears one word. Only the mistakes that left a trace are counted.</figcaption>
+        <svg id="ripple" role="img" aria-label="Line chart. New dice for everybody: 34 percent of words differ after 50 years, 62 percent after a thousand. One misheard word that left a trace: almost nothing after a hundred years, 49 percent after a thousand. The same without habits: 2 percent after a thousand."></svg>
+        <div class="tip several" id="ripples" hidden></div>
+        <details><summary>The numbers</summary><table id="numbers"></table></details>
+      </figure>
+    </div>
+    <div class="asked">
+      <div>
+        <h3>Did sound laws appear on their own?</h3>
+        <p>Partly. All a child here does is take sides: someone who has picked <i lang="und">warta</i> over <i lang="und">walta</i> is likelier to pick <i lang="und">r</i> over <i lang="und">l</i> in the next word too. That is enough for a changed sound to have changed the same way in 67% of the other words that had it. When children treat every word on its own, it is 17%. On <a href="../delta/index.html">the first river</a>, where I wrote the laws by hand, it is 95%.</p>
+        <p>The same habit is what carries one mistake into everything else. Without it the ripple stops at 2%. What makes a language lawful also makes its history impossible to predict.</p>
+      </div>
+      <div>
+        <h3>What if children just like what they know?</h3>
+        <p>That was my first idea, and it gave regular changes too. But whole rivers mumbled in unison. The villages ended up 3% apart instead of 16%, and in 190 villages out of 192 the commonest vowel was <i lang="und">ə</i>. “We gave the river a word, the river carried it to the sea” came out as</p>
+        <blockquote lang="und">wan panə waltə timə, waltə kalə ta aməmə</blockquote>
+        <p>New languages need people who disagree. Mine still overdo one thing: in 160 villages out of 192, more than half of all vowels are now <i lang="und">a</i>. In the boats it was a third.</p>
+      </div>
+      <div>
+        <h3>Do neighbours talk alike?</h3>
+        <p>If people look far for someone to marry, yes: the longer the boat ride between two villages, the less alike they talk. If they marry close to home, the river hardly matters, and how long ago the two villages were one matters more.</p>
+        <p>It also matters who talks to the children. When it is the parent who moved in, villages stay 22% apart. When it is the parent who grew up there, 36%.</p>
+      </div>
+      <div>
+        <h3>What about the king’s lisp?</h3>
+        <p>There is an old story that Spaniards lisp because a king did and everybody copied him. I gave 120 children a lisp. After a thousand years 6 of the lisps could still be heard somewhere, and none had spread to half the river.</p>
+      </div>
+      <div>
+        <h3>Could you find your way back?</h3>
+        <p>Not from here. The two programs I wrote for the first river tried to rebuild the words of the boats from the five villages nearest the sea. They got 14 and 11 words of 78. Simply believing the best of the five villages gets 16.</p>
+      </div>
+      <div>
+        <h3>Can you understand them?</h3>
+        <p>I made their voices out of arithmetic, and I can’t hear them. So I asked the speech recogniser in Windows to listen. It had to pick each word from a list of 77 it had never heard me say. It got 58 right from a man, 52 from a woman and 21 from a six-year-old. The two voices that come with Windows got 75 each. Played backwards, my man got 2.</p>
+      </div>
+    </div>
+  </section>
+  <p id="foot"></p>
+</main>
+<script>// Two thousand years of people learning to talk from each other.
+//
+//   settle()  who is born, whom they marry, where they move, when they die
+//   talk()    what each child hears at five years old, and what they end up saying
+//
+// There are no sound laws in this file. A child hears each word a few times from the
+// people around them, mishears now and then, and settles on one way to say it. Where people
+// disagree, the child takes a side and tends to stay on it. A few children have a lisp.
+//
+// Families never depend on words, so the same people can be given a different childhood
+// mistake and lived through again. See `meddle` in talk().
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make();
+  else root.Engine = make();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+
+const DEFAULTS = {
+  years: 2000,
+  room: 40,            // people a village holds comfortably
+  travel: 0.6,         // how far people look for someone to marry (1 = about a village away)
+  leaves: 'either',    // who moves when two villages marry: 'either', 'f' or 'm'
+  mother: 2, father: 2, village: 7,   // how many times a child hears each word, and from whom
+  charm: 1.2,          // how unevenly children look up to people (0 = everyone the same)
+  slip: 0.022,         // how often a word is misheard
+  lisp: 0.005,         // chance that a child says one sound differently in every word
+  crowd: 1.15,         // above 1, children side with the majority of what they heard
+  side: 2,             // having said b where others say p, how much they keep doing it
+  familiar: 0,         // how much they prefer sounds they already use a lot (see README: the drone)
+  clash: 3.5,          // how much they avoid two meanings sharing one word
+  make: 0.15,          // chance of making a new word when two have become the same
+};
+
+// ---------------------------------------------------------------- dice
+
+let state = 0;
+const roll = () => {
+  state = state + 0x6D2B79F5 | 0;
+  let t = Math.imul(state ^ state >>> 15, 1 | state);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+const mix = (a, b) => {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15 | 0, 0xc2b2ae35);
+  h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d);
+  h = Math.imul(h ^ h >>> 12, 0x297a2d39);
+  return (h ^ h >>> 15) | 0;
+};
+const shuffle = a => {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+// ---------------------------------------------------------------- the river
+
+const UNIT = 110;      // map units that count as one village away
+function bend(stretch, t) {
+  const [ax, ay] = stretch.from, [bx, by] = stretch.to, h = (bx - ax) / 2, u = 1 - t;
+  return [u*u*u*ax + 3*u*u*t*(ax + h) + 3*u*t*t*(bx - h) + t*t*t*bx, u*u*u*ay + 3*u*u*t*ay + 3*u*t*t*by + t*t*t*by];
+}
+function waterways(setting) {
+  const by = {};
+  for (const s of setting.RIVER) {
+    let len = 0, p = bend(s, 0);
+    for (let i = 1; i <= 40; i++) { const q = bend(s, i / 40); len += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; }
+    by[s.id] = { ...s, len: len / UNIT };
+  }
+  const depth = id => id ? depth(by[id].up) + by[id].len : 0;
+  const line = id => id ? [...line(by[id].up), id] : [];
+  const far = setting.SITES.map(a => setting.SITES.map(b => {
+    const da = depth(by[a.stretch].up) + a.along * by[a.stretch].len, db = depth(by[b.stretch].up) + b.along * by[b.stretch].len;
+    const la = line(a.stretch), lb = line(b.stretch);
+    let k = 0;
+    while (la[k] && la[k] === lb[k]) k++;
+    if (k === la.length || k === lb.length) return Math.abs(da - db);   // one is downstream of the other
+    return da + db - 2 * depth(la[k - 1]);
+  }));
+  return { by, far };
+}
+
+// ---------------------------------------------------------------- people
+
+function settle(setting, seed, options) {
+  const o = { ...DEFAULTS, ...options }, { far } = waterways(setting);
+  state = mix(seed, 101);
+  const people = [], lessons = [], foundings = [];
+  const towns = setting.SITES.map(() => ({ folk: [], taken: [] }));
+
+  const arrive = (p, v, year) => {
+    const { folk, taken } = towns[v];
+    let slot = 0;
+    while (taken[slot]) slot++;
+    taken[slot] = true;
+    folk.push(p);
+    p.at = v;
+    p.slot = slot;
+    p.stays.push([year, v, slot]);
+  };
+  const charmOf = id => {                        // most people have a little, a few have a lot
+    const keep = state;
+    state = mix(mix(seed, 303), id);
+    let x = 0;
+    for (let i = 0; i < 12; i++) x += roll();
+    state = keep;
+    return x - 6;
+  };
+  const depart = p => {
+    const { folk, taken } = towns[p.at];
+    taken[p.slot] = false;
+    folk.splice(folk.indexOf(p), 1);
+  };
+  const add = (sex, born, mother, father) => {
+    let x = 0;
+    for (let i = 0; i < 12; i++) x += roll();
+    const span = Math.round(Math.min(97, Math.max(20, 62 + 14 * (x - 6))));   // everyone here grows up
+    const p = { id: people.length, sex, born, dies: born + span, mother: mother ? mother.id : -1, father: father ? father.id : -1,
+                kids: [], weddings: [], stays: [], charm: charmOf(people.length), spouse: null, lastBirth: -99, named: -1, near: null, wide: null };
+    p.near = [p.id]; p.wide = [p.id];
+    for (const q of [mother, father]) if (q) { p.near.push(q.id); p.wide.push(q.id, ...[q.mother, q.father].filter(id => id >= 0)); }
+    const avoid = new Set();
+    for (const q of [mother, father]) if (q) { avoid.add(q.named); for (const k of q.kids) avoid.add(people[k].named); }
+    const pool = setting.NAMES.filter(n => !avoid.has(n));
+    p.named = (pool.length ? pool : setting.NAMES)[Math.floor(roll() * (pool.length || setting.NAMES.length))];
+    people.push(p);
+    for (const q of [mother, father]) if (q) q.kids.push(p.id);
+    return p;
+  };
+  // Never a parent, sibling, aunt or uncle. Cousins, only when there is hardly anyone else.
+  const family = (p, q) => p.near.some(id => q.wide.includes(id)) || q.near.some(id => p.wide.includes(id));
+  const cousins = (p, q) => p.wide.some(id => q.wide.includes(id));
+  const household = p => p.kids.map(k => people[k]).filter(k => k.at === p.at && k.alive && !k.spouse);
+
+  // Who a five-year-old listens to, as 128 shares: older children most, the charming more.
+  const lookUpTo = (talkers, year) => {
+    const pull = talkers.map(p => Math.exp(o.charm * p.charm) * (year - p.born <= 20 ? 1 : year - p.born <= 40 ? .5 : .25));
+    const sum = pull.reduce((a, b) => a + b, 0), shares = new Int32Array(128);
+    let k = 0, upTo = pull[0];
+    for (let i = 0; i < 128; i++) {
+      while (k < talkers.length - 1 && (i + .5) / 128 * sum > upTo) upTo += pull[++k];
+      shares[i] = talkers[k].id;
+    }
+    return shares;
+  };
+
+  for (let i = 0; i < 24; i++) {
+    const p = add(i % 2 ? 'm' : 'f', -18 - Math.floor(roll() * 11), null, null);
+    p.alive = true;
+    arrive(p, 0, 0);
+  }
+  foundings.push({ year: 0, village: 0, from: -1, by: people.map(p => p.id) });
+
+  for (let year = 0; year <= o.years; year++) {
+    for (const { folk } of towns) for (const p of folk.slice()) if (p.dies <= year) {
+      depart(p);
+      p.alive = false;
+      if (p.spouse) { p.spouse.spouse = null; p.spouse = null; }
+    }
+
+    // A filling village sends young families to the nearest empty place.
+    for (let v = 0; v < towns.length; v++) {
+      if (towns[v].folk.length <= o.room * .9) continue;
+      const empty = towns.map((_, w) => w).filter(w => !towns[w].folk.length).sort((a, b) => far[v][a] - far[v][b])[0];
+      if (empty === undefined) continue;
+      const wives = shuffle(towns[v].folk.filter(p => p.sex === 'f' && p.spouse && p.spouse.at === v && year - p.born < 40)).slice(0, 6);
+      if (wives.length < 4) continue;
+      const by = [];
+      for (const w of wives) {
+        const group = new Set([w, w.spouse, ...household(w).filter(k => year - k.born < 16), ...household(w.spouse).filter(k => year - k.born < 16)]);
+        for (const p of group) if (p.at === v) { depart(p); arrive(p, empty, year); by.push(p.id); }
+      }
+      foundings.push({ year, village: empty, from: v, by });
+    }
+
+    const single = shuffle([].concat(...towns.map(t => t.folk)).filter(p => !p.spouse && year - p.born >= 18 && year - p.born <= 45));
+    for (const p of single) {
+      if (p.spouse || roll() > .35) continue;
+      const others = single.filter(q => !q.spouse && q.sex !== p.sex && Math.abs(q.born - p.born) <= 10 && !family(p, q));
+      const pull = others.map(q => Math.exp(-far[p.at][q.at] / o.travel) * (cousins(p, q) ? .1 : 1));
+      const sum = pull.reduce((a, b) => a + b, 0), yes = roll(), which = roll(), coin = roll();
+      if (yes > 1 - Math.exp(-sum)) continue;
+      let k = 0;
+      for (let left = which * sum; k < others.length - 1 && (left -= pull[k]) > 0;) k++;
+      const q = others[k];
+      p.spouse = q; q.spouse = p;
+      p.weddings.push([year, q.id]); q.weddings.push([year, p.id]);
+      if (p.at === q.at) continue;
+      const mover = o.leaves === 'either' ? (coin < .5 ? p : q) : p.sex === o.leaves ? p : q, home = mover.spouse.at;
+      for (const m of [mover, ...household(mover).filter(k => year - k.born < 16)]) { depart(m); arrive(m, home, year); }
+    }
+
+    for (let v = 0; v < towns.length; v++) {
+      const crowd = towns[v].folk.length / o.room;
+      const chance = .3 * Math.max(.01, 1 - .72 * crowd * crowd);
+      for (const w of towns[v].folk.slice()) {
+        if (w.sex !== 'f' || !w.spouse || w.spouse.at !== v || year - w.born < 18 || year - w.born > 43 || year - w.lastBirth < 2) continue;
+        if (roll() > chance) continue;
+        w.lastBirth = year;
+        const child = add(roll() < .5 ? 'f' : 'm', year, w, w.spouse);
+        child.alive = true;
+        arrive(child, v, year);
+      }
+    }
+
+    for (const { folk } of towns) {
+      const talkers = folk.filter(p => year - p.born > 5);
+      for (const c of folk) if (year - c.born === 5) lessons.push({ child: c.id, year, village: c.at, around: lookUpTo(talkers, year),
+        mother: people[c.mother].alive && people[c.mother].at === c.at ? c.mother : -1, father: people[c.father].alive && people[c.father].at === c.at ? c.father : -1 });
+    }
+  }
+  for (const p of people) { delete p.at; delete p.slot; delete p.spouse; delete p.alive; delete p.lastBirth; delete p.near; delete p.wide; }
+  return { seed, options: o, people, lessons, foundings, far };
+}
+
+// Where someone lived in a given year: [since, village, slot].
+const home = (p, year) => { let s = p.stays[0]; for (const t of p.stays) if (t[0] <= year) s = t; return s; };
+
+// ---------------------------------------------------------------- mishearing
+
+// What a word can be mistaken for, and how easily. These are facts about ears and mouths
+// (quiet sounds vanish, sounds between vowels soften), not about any language.
+const VOWELS = 'aeiouøyə', FRONT = 'ieyø';
+const isV = c => c !== '#' && VOWELS.includes(c);
+const table = text => Object.fromEntries(text.trim().split(/\s+/).map(e => {
+  const [from, to] = e.split(':');
+  return [from, to.split(',').map(x => { const [, s, w] = x.match(/^(\D)(.*)$/u); return [s === '0' ? '' : s, +w]; })];
+}));
+const SOFT  = table('p:b3 t:d3 k:g3 b:β2.5 d:ð2.5 g:ɣ2.5 β:w2,v1 ð:-1.5,r1 ɣ:-3 s:z1 z:r1 h:-3 x:h1.5,ɣ.8 f:v1.2 θ:ð1.2,s.6 ʃ:ʒ.6 ʧ:ʃ.6,ʤ.8 ʤ:ʒ1 ʒ:j.6 v:w.5 w:-.5 j:-.6 l:r.2 r:l.2 ŋ:n.8');
+const START = table('p:f.5 t:θ.4 k:x.5 b:p.3 d:t.3 g:k.3 f:h.4 θ:t.5,s.7,f.5 x:h1.5 h:-2 w:v.7 v:w.2 j:ʒ.5,ʤ.3 β:v1.5,b.7 ð:d1,z.5 ɣ:g1,-.7 ʤ:ʒ.7 ʧ:ʃ.6 z:s.5 ʒ:ʃ.3 ŋ:n1.5 s:h.15');
+const END   = table('p:-.7 t:-1 k:-1 b:p1.5 d:t1.5 g:k1.5 v:f1.2 z:s1.5 β:f1,w1 ð:θ1 ɣ:x1,-1 ʤ:ʧ1 ʒ:ʃ1 s:h.8 h:-4 x:h1.5 θ:s.7 f:-.3 ʧ:ʃ.6 m:n.8 n:-.5 ŋ:n.7 r:-.6 l:w.6,-.2 w:-.5 j:-.5');
+const CLOSE = table('p:-.7 t:-.7 k:-.7 b:-.7 d:-.7 g:-.7 s:h.7 z:h.5 h:-3 x:h1.5,-.5 l:w.6,j.3,r.2 r:-.5,l.2 ɣ:j1,w.5,-1 ð:-1,r.5 β:w1.5 v:w.7 θ:s.6,h.4 f:h.4 w:-.2 j:-.3 ʧ:ʃ1 ʤ:ʒ1 ʃ:s.4');
+const AFTER = table('j:-.6 w:-.6 h:-3 r:l.2 l:r.2 θ:t.7 x:h1 ɣ:g1 ð:d1 β:b1');
+const LAX   = table('a:ə.8 e:ə.9,i.5 i:ə.4,e.2 o:ə.8,u.5 u:ə.6,o.2 ø:ə1 y:ə1 ə:a.3,e.2');
+const TENSE = table('a:o.1,e.1 e:i.12,a.1 i:e.12 o:u.12,a.1 u:o.12,y.08 ø:e.7,o.1 y:i.7,u.1 ə:a.6,e.5');
+const VOICED = { p: 'b', t: 'd', k: 'g' }, PLAIN = { b: 'p', d: 't', g: 'k' };
+const PALE = { k: ['ʧ', 1.6, .9], g: ['ʤ', 1.6, .9], t: ['ʧ', .6, 0], d: ['ʤ', .5, 0], s: ['ʃ', .6, 0], x: ['ʃ', .8, .4], z: ['ʒ', .5, 0] };
+const NASALS = { n: { pbmfvβ: ['m', 2.5], kgxɣ: ['ŋ', 2.5] }, m: { tdsnθð: ['n', 1.5], kgxɣ: ['ŋ', 1] }, ŋ: { tdsnθð: ['n', 1.5], pbm: ['m', 1.5] } };
+
+function mistakes(s) {
+  const out = [], seen = new Map(), stress = [...s].findIndex(isV);
+  const put = (i, len, to, w) => {
+    const t = s.slice(0, i) + to + s.slice(i + len);
+    if (w <= 0 || t === s || t.length < 2 || ![...t].some(isV)) return;
+    if (t.length < s.length) w *= t.length < 3 ? .06 : t.length < 4 ? .2 : .45;   // the shorter a word, the more each sound matters
+    if (seen.has(t)) { seen.get(t).weight += w; return; }
+    const m = { form: t, weight: w, i, len, to };
+    seen.set(t, m); out.push(m);
+  };
+  const all = (i, list) => { for (const [to, w] of list || []) put(i, 1, to === '-' ? '' : to, w); };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], a = s[i - 1] || '#', b = s[i + 1] || '#', av = isV(a), bv = isV(b);
+    if (!isV(c)) {
+      if (av && bv) all(i, SOFT[c]);
+      else if (a === '#' && bv) all(i, START[c]);
+      else if (av && b === '#') all(i, END[c]);
+      else if (av) {
+        all(i, CLOSE[c]);
+        if ('ptkfθsʃxʧ'.includes(b) && PLAIN[c]) put(i, 1, PLAIN[c], 1);
+        if ('bdgβðzʒɣʤv'.includes(b) && VOICED[c]) put(i, 1, VOICED[c], .7);
+        for (const [near, [to, w]] of Object.entries(NASALS[c] || {})) if (near.includes(b)) put(i, 1, to, w);
+        if (!isV(s[i + 2] || '#') && s[i + 2]) put(i + 1, 1, '', 1.5);          // three in a row: lose the middle one
+      } else if (bv) {
+        all(i, AFTER[c]);
+        if ('mnŋ'.includes(a) && VOICED[c]) put(i, 1, VOICED[c], 1);
+        if ('ptkfθsʃxʧ'.includes(a) && PLAIN[c]) put(i, 1, PLAIN[c], .8);
+        if ((a === 'n' && c === 'd') || (a === 'm' && c === 'b')) put(i, 1, '', .5);
+        if (a === 'ŋ' && c === 'g') put(i, 1, '', .7);
+      } else if (a === '#') { put(i, 1, '', .6); put(i + 1, 0, 'ə', .4); }       // two at the start
+      else if (b === '#') { if ('mnŋlr'.includes(c)) put(i, 0, 'ə', 1.2); put(i, 1, '', .7); }   // two at the end
+      if (FRONT.includes(b) && PALE[c]) put(i, 1, PALE[c][0], b === 'i' ? PALE[c][1] : PALE[c][2]);
+    } else if (bv) {
+      if (c === b) put(i, 1, '', 3);
+      else if (c === 'ə') put(i, 1, '', 3);
+      else if (b === 'ə') put(i + 1, 1, '', 3);
+      else {
+        if ((c === 'a' && 'ie'.includes(b)) || (b === 'a' && 'ie'.includes(c))) put(i, 2, 'e', 1);
+        if ((c === 'a' && 'uo'.includes(b)) || (b === 'a' && 'uo'.includes(c))) put(i, 2, 'o', 1);
+        if ('iey'.includes(c)) put(i, 1, 'j', .7);
+        if ('uo'.includes(c)) put(i, 1, 'w', .7);
+        put(i, 1, '', .4); put(i + 1, 1, '', .4);
+      }
+    } else if (i === stress) {
+      all(i, TENSE[c]);
+      const rest = s.slice(i + 1), next = [...rest].findIndex(isV);
+      if (next > 0 && next < 3 && ('iy'.includes(rest[next]) || rest[next - 1] === 'j')) all(i, { a: [['e', .7]], o: [['ø', .7]], u: [['y', .7]] }[c]);
+    } else {
+      all(i, LAX[c]);
+      if (b === '#') put(i, 1, '', c === 'ə' ? 1.5 : .25);
+      else if (!av && isV(s[i - 2] || '#') && isV(s[i + 2] || '#')) put(i, 1, '', c === 'ə' ? .8 : .1);
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- forms, kept once each
+
+// Where a sound sits in its word. Consonants: start / after a vowel / after a consonant,
+// then end / before i,e / before another vowel / before a consonant. Vowels: stressed or
+// not, then end / an i or j is coming / no i or j is coming / right before another vowel.
+const PLACES = 20;
+function place(s, i, stress = [...s].findIndex(isV)) {
+  const c = s[i], b = s[i + 1];
+  if (!isV(c)) return (i === 0 ? 0 : isV(s[i - 1]) ? 4 : 8) + (b === undefined ? 0 : !isV(b) ? 3 : FRONT.includes(b) ? 1 : 2);
+  const base = i === stress ? 12 : 16;
+  if (b === undefined) return base;
+  if (isV(b)) return base + 3;
+  let j = i + 1;
+  while (j < s.length && !isV(s[j])) j++;
+  return base + (s[j - 1] === 'j' || (j < s.length && 'iy'.includes(s[j])) ? 1 : 2);
+}
+
+const SOUNDS = [...'pbtdkgfvβθðszʃʒxɣhʧʤmnŋlrwj', ...VOWELS], NS = SOUNDS.length;
+const BUNDLE = {};       // each sound as three properties, so d can remind a child of b
+{
+  const at = (groups, c) => groups.findIndex(g => g.includes(c));
+  const HOW = ['ptkbdg', 'ʧʤ', 'fvβθðszʃʒxɣh', 'mnŋ', 'lr', 'wj'], WHERE = ['pbfvβmw', 'tdθðsznlr', 'ʃʒʧʤj', 'kgxɣŋ', 'h'];
+  const HIGH = ['iuy', 'eoøə', 'a'], BACK = ['iyeø', 'əa', 'uo'];
+  for (const c of SOUNDS) BUNDLE[c] = isV(c) ? [at(HIGH, c), 6 + at(BACK, c), 12 + ('uoyø'.includes(c) ? 0 : 1)]
+                                             : [at(HOW, c), 6 + at(WHERE, c), 12 + ('ptkfθsʃxhʧ'.includes(c) ? 0 : 1)];
+}
+const NP = 14;
+const BROAD = [0, 1, 1, 2, 3, 4, 4, 5, 6, 7, 7, 8, 9, 10, 10, 10, 11, 12, 12, 12];   // place, without the fine print
+const FORMS = [], FORM_ID = new Map();
+function formOf(s) {
+  let id = FORM_ID.get(s);
+  if (id === undefined) {
+    id = FORMS.length;
+    FORM_ID.set(s, id);
+    const n = s.length, stress = [...s].findIndex(isV);
+    const where = new Uint8Array(n), seg = new Uint16Array(n), prop = new Uint16Array(3 * n);
+    for (let i = 0; i < n; i++) {
+      where[i] = place(s, i, stress);
+      seg[i] = where[i] * NS + SOUNDS.indexOf(s[i]);
+      BUNDLE[s[i]].forEach((p, k) => prop[3 * i + k] = where[i] * NP + p);
+    }
+    FORMS.push({ s, where, seg, prop, slips: null, against: new Map() });
+  }
+  return id;
+}
+function slipsOf(id) {
+  const f = FORMS[id];
+  if (!f.slips) {
+    const list = mistakes(f.s);
+    f.slips = { list, ids: list.map(m => formOf(m.form)), total: list.reduce((t, m) => t + m.weight, 0) };
+  }
+  return f.slips;
+}
+
+// Where two ways of saying a word disagree, as numbers: which sound against which, in what
+// sort of place, and more loosely which kind of sound against which kind.
+// Each dispute is eight numbers: this way, the other way, then up to three looser pairs.
+const NONE = NS, PAIR = NS + 1;
+function disputes(a, b) {
+  let list = FORMS[a].against.get(b);
+  if (list) return list;
+  const A = FORMS[a], B = FORMS[b], n = A.s.length, m = B.s.length;
+  const swap = (i, j) => A.s[i - 1] === B.s[j - 1] ? 0 : isV(A.s[i - 1]) === isV(B.s[j - 1]) ? 1 : 2.5;
+  const D = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => i && j ? 0 : i + j));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) D[i][j] = Math.min(D[i-1][j-1] + swap(i, j), D[i-1][j] + 1, D[i][j-1] + 1);
+  list = [];
+  for (let i = n, j = m; i || j;) {
+    let x = NONE, y = NONE, at;
+    if (i && j && D[i][j] === D[i-1][j-1] + swap(i, j)) { i--; j--; x = A.seg[i] % NS; y = B.seg[j] % NS; at = A.where[i]; }
+    else if (i && D[i][j] === D[i-1][j] + 1) { i--; x = A.seg[i] % NS; at = A.where[i]; }
+    else { j--; y = B.seg[j] % NS; at = B.where[j]; }
+    if (x === y) continue;
+    at = BROAD[at];
+    const loose = [];
+    if (x === NONE || y === NONE) { const k = BUNDLE[SOUNDS[x === NONE ? y : x]][0]; loose.push(x === NONE ? [NP, k] : [k, NP]); }
+    else for (let k = 0; k < 3; k++) { const u = BUNDLE[SOUNDS[x]][k], v = BUNDLE[SOUNDS[y]][k]; if (u !== v) loose.push([u, v]); }
+    list.push((at * PAIR + x) * PAIR + y, (at * PAIR + y) * PAIR + x);
+    for (let k = 0; k < 3; k++) list.push(...(loose[k] ? [(at * 15 + loose[k][0]) * 15 + loose[k][1], (at * 15 + loose[k][1]) * 15 + loose[k][0]] : [-1, -1]));
+  }
+  FORMS[a].against.set(b, list = Int32Array.from(list));
+  return list;
+}
+
+// ---------------------------------------------------------------- lisps
+
+// A lisp is one sound said as another (or dropped) wherever it sits in the same place.
+function lisped(s, lisp) {
+  const stress = [...s].findIndex(isV), hits = [];
+  let t = '';
+  [...s].forEach((c, i) => { if (c === lisp.sound && place(s, i, stress) === lisp.place) { t += lisp.to; hits.push(i); } else t += c; });
+  return hits.length && t.length > 1 && [...t].some(isV) ? { form: t, hits } : null;
+}
+// The lisps someone with these words could have, with how natural each one is.
+function lispsFor(forms) {
+  const found = new Map();
+  for (const id of forms) for (const m of slipsOf(id).list) {
+    if (m.len !== 1 || m.to.length > 1) continue;
+    const s = FORMS[id].s, sound = s[m.i], where = FORMS[id].where[m.i], key = where + sound + m.to;
+    const e = found.get(key) || { place: where, sound, to: m.to, weight: 0, words: 0 };
+    e.weight += m.weight; e.words++;
+    found.set(key, e);
+  }
+  return [...found.values()];
+}
+
+// ---------------------------------------------------------------- talking
+
+const LOG = Float64Array.from({ length: 256 }, (_, i) => Math.log(i + 1));
+
+// Every way of saying a word is a "saying": who said it first, and what they had heard.
+//
+// `meddle` relives another run with one childhood changed:
+//   { base, child, word, to }   that child mishears that word as `to`
+//   { base, child, lisp }       that child has that lisp
+function* talk(setting, world, seed, options, meddle) {
+  const o = { ...DEFAULTS, ...options }, { WORDS, KENNINGS } = setting;
+  const M = WORDS.length, P = world.people.length, T = o.mother + o.father + o.village;
+  let says, from, sayings, marks, lisps, first = 0;
+  if (meddle) {
+    const b = meddle.base;
+    first = world.lessons.findIndex(l => l.child === meddle.child);
+    says = b.says.slice(); from = b.from.slice();
+    sayings = b.sayings.slice(0, b.marks[first]); marks = b.marks.slice(0, first);
+    lisps = b.lisps.filter(l => l.lesson < first);
+  } else {
+    says = new Int32Array(P * M).fill(-1); from = new Int32Array(P * M).fill(-1);
+    sayings = WORDS.map((w, i) => ({ id: i, word: i, form: formOf(w.form), was: -1, by: -1, year: 0, heardFrom: -1, how: null, lisp: -1, track: [...w.form].map((_, k) => k), parts: null }));
+    marks = []; lisps = [];
+    for (const p of world.people) if (p.mother < 0) for (let m = 0; m < M; m++) says[p.id * M + m] = m;
+  }
+  const result = { seed, options: o, says, from, sayings, marks, lisps, M };
+
+  const hForm = new Int32Array(M * T), hSaying = new Int32Array(M * T), hWho = new Int32Array(M * T), hSlip = new Int32Array(M * T);
+  const cand = new Int32Array(M * T), count = new Int32Array(M * T), kinds = new Int32Array(M), score = new Float64Array(T);
+  const picks = new Float64Array(M), makes = new Float64Array(M * 2), order = new Int32Array(M);
+
+  // The sides this child has taken so far.
+  const took = new Uint8Array(13 * PAIR * PAIR), tookLike = new Uint8Array(13 * 225), touched = [], touchedLike = [];
+  const leaning = (a, b) => {                    // toward saying b rather than a
+    const d = disputes(a, b);
+    let t = 0;
+    for (let i = 0; i < d.length; i += 8) {
+      let u = 0, n = 0;
+      for (let k = i + 2; k < i + 8 && d[k] >= 0; k += 2, n++) u += LOG[tookLike[d[k]]] - LOG[tookLike[d[k + 1]]];
+      t += LOG[took[d[i]]] - LOG[took[d[i + 1]]] + (n && u / n);
+    }
+    return t / 2;
+  };
+  const takeSide = (a, b) => {                   // said b, having also heard a
+    const d = disputes(a, b);
+    for (let i = 0; i < d.length; i += 8) {
+      if (took[d[i]] < 255) took[d[i]]++;
+      touched.push(d[i]);
+      for (let k = i + 2; k < i + 8 && d[k] >= 0; k += 2) { if (tookLike[d[k]] < 255) tookLike[d[k]]++; touchedLike.push(d[k]); }
+    }
+  };
+
+  // What the child's own words sound like so far (only matters if `familiar` is on).
+  const segN = new Float64Array(PLACES * NS), propN = new Float64Array(PLACES * NP), placeN = new Float64Array(PLACES);
+  let sounds = 0, comfort = 0;
+  const fits = (id, raw) => {                    // how well a word sits with the ones already settled
+    const f = FORMS[id];
+    let t = 0;
+    for (let i = 0; i < f.seg.length; i++) {
+      const n = placeN[f.where[i]] + 8;
+      t += Math.log((segN[f.seg[i]] + 1) / (n + 6));
+      for (let k = 3 * i; k < 3 * i + 3; k++) t += Math.log((propN[f.prop[k]] + 1) / n);
+    }
+    return raw ? t / 2 : (t / 2 / f.seg.length - comfort / sounds) * 5;
+  };
+  const adopt = id => {
+    const f = FORMS[id];
+    for (let i = 0; i < f.seg.length; i++) { segN[f.seg[i]]++; placeN[f.where[i]]++; }
+    for (let i = 0; i < f.prop.length; i++) propN[f.prop[i]]++;
+    sounds += f.seg.length;
+  };
+
+  let year = first ? world.lessons[first].year : 0;
+  for (let n = first; n < world.lessons.length; n++) {
+    const { child, around, mother, father, village } = world.lessons[n];
+    if (world.lessons[n].year !== year) { yield { year, done: n / world.lessons.length, result }; year = world.lessons[n].year; }
+    marks.push(sayings.length);
+
+    // Listen.
+    const mine = mix(seed, child);
+    for (let m = 0; m < M; m++) {
+      state = mix(mine, m);
+      const base = m * T;
+      let c = 0;
+      for (let t = 0; t < T; t++) {
+        const a = roll(), b = roll(), d = roll(), k = base + t;
+        let who = t < o.mother ? mother : t < o.mother + o.father ? father : -1;
+        if (who < 0) who = around[a * 128 | 0];
+        const saying = says[who * M + m], heard = sayings[saying].form, slips = slipsOf(heard);
+        let form = heard, slip = -1;
+        if (b < slips.total * o.slip) {
+          let left = d * slips.total;
+          for (slip = 0; slip < slips.list.length - 1 && (left -= slips.list[slip].weight) > 0;) slip++;
+          form = slips.ids[slip];
+        }
+        hForm[k] = form; hSaying[k] = saying; hWho[k] = who; hSlip[k] = slip;
+        let i = base;
+        while (i < base + c && cand[i] !== form) i++;
+        if (i === base + c) { cand[i] = form; count[i] = 0; c++; }
+        count[i]++;
+      }
+      kinds[m] = c;
+      picks[m] = roll(); makes[2 * m] = roll(); makes[2 * m + 1] = roll();
+    }
+
+    // Words everyone agrees on come first. Then the others, in no particular order.
+    state = mix(mine, 7777);
+    for (let m = 0; m < M; m++) order[m] = m;
+    for (let i = M - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)), x = order[i]; order[i] = order[j]; order[j] = x; }
+    const chance = roll(), which = roll(), used = new Map();
+    segN.fill(0); propN.fill(0); placeN.fill(0); sounds = 0;
+    const settleOn = (m, pick) => {
+      const f = cand[m * T + pick], end = m * T + T;
+      let k = m * T;
+      while (k < end && !(hForm[k] === f && hSlip[k] < 0)) k++;
+      const misheard = k === end;
+      if (misheard) for (k = m * T; hForm[k] !== f;) k++;
+      let saying = hSaying[k];
+      if (misheard) saying = say(m, sayings[saying], slipsOf(sayings[saying].form).list[hSlip[k]], child, year, hWho[k], -1);
+      if (meddle && child === meddle.child && m === meddle.word) {
+        const slip = slipsOf(sayings[saying].form).list.find(x => x.form === meddle.to);
+        if (!slip) throw new Error(`nobody could mishear ${FORMS[sayings[saying].form].s} as ${meddle.to}`);
+        result.meddled = saying = say(m, sayings[saying], slip, child, year, hWho[k], -1);
+      }
+      says[child * M + m] = saying; from[child * M + m] = hWho[k];
+      const form = sayings[saying].form;
+      if (used.has(form)) used.get(form).push(m); else used.set(form, [m]);
+      if (o.familiar) adopt(form);
+    };
+    for (const k of touched) took[k] = 0;
+    for (const k of touchedLike) tookLike[k] = 0;
+    touched.length = touchedLike.length = 0;
+    for (let i = 0; i < M; i++) if (kinds[order[i]] === 1) settleOn(order[i], 0);
+    comfort = 0;
+    if (o.familiar) for (const [form] of used) comfort += fits(form, true);
+    for (let i = 0; i < M; i++) {
+      const m = order[i], c = kinds[m], base = m * T;
+      if (c === 1) continue;
+      let top = -Infinity, total = 0, pick = 0;
+      for (let j = 0; j < c; j++) {
+        const f = cand[base + j];
+        score[j] = o.crowd * Math.log(count[base + j]) + (j && o.side ? o.side * leaning(cand[base], f) : 0) +
+          (o.familiar && sounds ? o.familiar * fits(f, false) : 0) - (used.has(f) ? o.clash : 0);
+        if (score[j] > top) top = score[j];
+      }
+      for (let j = 0; j < c; j++) total += score[j] = Math.exp(score[j] - top);
+      for (let left = picks[m] * total; pick < c - 1 && (left -= score[pick]) > 0;) pick++;
+      if (o.side) for (let j = 0; j < c; j++) if (j !== pick) takeSide(cand[base + j], cand[base + pick]);
+      settleOn(m, pick);
+    }
+
+    // A few children have a lisp.
+    const given = meddle && child === meddle.child && meddle.lisp;
+    if (given || chance < o.lisp) {
+      const mineNow = [];
+      for (let m = 0; m < M; m++) mineNow.push(sayings[says[child * M + m]].form);
+      let lisp = given;
+      if (!lisp) {
+        const all = lispsFor(mineNow);
+        let left = which * all.reduce((t, l) => t + l.weight, 0), k = 0;
+        while (k < all.length - 1 && (left -= all[k].weight) > 0) k++;
+        lisp = all[k];
+      }
+      const id = lisps.length, words = [];
+      for (let m = 0; m < M; m++) {
+        const hit = lisped(FORMS[mineNow[m]].s, lisp);
+        if (!hit) continue;
+        const was = sayings[says[child * M + m]];
+        let track = was.track.slice();
+        if (!lisp.to) track = track.filter((_, i) => !hit.hits.includes(i));
+        const sid = sayings.length;
+        sayings.push({ id: sid, word: m, form: formOf(hit.form), was: was.id, by: child, year, heardFrom: from[child * M + m], how: { i: hit.hits[0], len: 1, to: lisp.to, lost: lisp.sound }, lisp: id, track, parts: null });
+        says[child * M + m] = sid;
+        words.push(m);
+      }
+      lisps.push({ id, lesson: n, child, year, village, place: lisp.place, sound: lisp.sound, to: lisp.to, words });
+      if (given) result.meddled = id;
+      used.clear();
+      for (let m = 0; m < M; m++) { const f = sayings[says[child * M + m]].form; if (used.has(f)) used.get(f).push(m); else used.set(f, [m]); }
+    }
+
+    // Two meanings, one word? Now and then, make a new word from old ones.
+    if (o.make) for (const [, same] of used) if (same.length > 1) {
+      const m = same[same.length - 1];
+      if (makes[2 * m] >= o.make) continue;
+      const ways = KENNINGS[m], parts = ways[Math.floor(makes[2 * m + 1] * ways.length)].map(p => says[child * M + p]);
+      const s = parts.map(p => FORMS[sayings[p].form].s).join('');
+      if (s.length > 10 || used.has(formOf(s))) continue;
+      const id = sayings.length;
+      sayings.push({ id, word: m, form: formOf(s), was: says[child * M + m], by: child, year, heardFrom: -1, how: null, lisp: -1, track: [...s].map(() => -1), parts, clash: same[0] });
+      says[child * M + m] = id; from[child * M + m] = child;
+    }
+  }
+  yield { year, done: 1, result };
+  return result;
+
+  function say(word, was, slip, by, year, heardFrom) {
+    const id = sayings.length, { i, len, to } = slip, t = was.track;
+    const mid = len === to.length ? t.slice(i, i + len) : len > to.length ? t.slice(i, i + to.length) : [...to].map(() => -1);
+    sayings.push({ id, word, form: formOf(slip.form), was: was.id, by, year, heardFrom, how: { i, len, to, lost: FORMS[was.form].s.slice(i, i + len) }, lisp: -1, track: [...t.slice(0, i), ...mid, ...t.slice(i + len)], parts: null });
+    return id;
+  }
+}
+const finish = steps => { let r = steps.next(); while (!r.done) r = steps.next(); return r.value; };
+
+const text = (result, person, word) => FORMS[result.sayings[result.says[person * result.M + word]].form].s;
+const written = saying => FORMS[saying.form].s;
+const possibleLisps = (result, person) => lispsFor(Array.from({ length: result.M }, (_, m) => result.sayings[result.says[person * result.M + m]].form));
+
+return { DEFAULTS, settle, talk, finish, home, bend, waterways, mistakes, place, lisped, possibleLisps, text, written, mix, isV };
+});
+</script>
+<script>// A voice for the people on the river. Nothing here is recorded: there is a throat, which
+// buzzes or hisses, and a mouth, which is eight echoes, three of which move as the tongue does.
+//
+//   Voice.speak(lines, who)   lines of words, each a string of sounds -> samples, 22,050 a second
+//   Voice.of(person, year)    how someone sounds at that age
+//
+// The tongue positions start from the tables in Klatt (1980), who built a voice this way.
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make();
+  else root.Voice = make();
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+
+const RATE = 22050, STEP = 110, MS = RATE / 1000, FRAME = STEP / MS;      // the mouth moves every 5 ms
+
+// The first three echoes of a man's mouth, in Hz, for each vowel.
+const VOWEL = { i: [285, 2230, 2980], e: [490, 1860, 2540], a: [760, 1260, 2560], o: [470, 920, 2450], u: [320, 930, 2300], ø: [410, 1560, 2260], y: [285, 1820, 2180], ə: [510, 1420, 2480] };
+const has = (group, c) => group.includes(c);
+const PLACE = c => has('pbfvβmw', c) ? 'lips' : has('tdθðsznlr', c) ? 'tip' : has('ʃʒʧʤj', c) ? 'ridge' : has('kgxɣŋ', c) ? 'back' : 'throat';
+const STOP = 'ptkbdg', RUB = 'fvβθðszʃʒxɣ', NOSE = 'mnŋ', FLOW = 'lrwj', QUIET = 'ptkfθsʃxhʧ';
+
+// Where the echoes stand while a consonant is held, next to a vowel whose second echo is `v`.
+function held(c, [f1, v, f3], after = true) {
+  if (c === 'h') return [f1, v, f3];
+  if (c === 'w') return [300, 640, 2200];
+  if (c === 'j') return [270, 2250, 3000];
+  if (c === 'l') return after ? [340, .2 * v + 1000, 2750] : [420, .3 * v + 560, 2600];       // darker when nothing follows
+  if (c === 'r') return [390, .3 * v + 950, 1750];
+  const low = has(NOSE, c) ? 450 : has(QUIET, c) ? 320 : 240;
+  switch (PLACE(c)) {
+    case 'lips': return [low, .85 * v + 60, 2150];
+    case 'tip': return [low, .43 * v + 1000, 2620];
+    case 'ridge': return [low, .3 * v + 1350, 2700];
+    default: return v > 1100 ? [low, .71 * v + 778, .71 * v + 1230] : [low, 1.15 * v + 60, 2150];
+  }
+}
+
+// The hiss of each rubbing or bursting sound: [Hz, width, strength] echoes, how much raw hiss
+// comes through, and how loud it is next to a vowel (dB). `v` is where the tongue is heading.
+const HISS = {
+  f: () => [[[1500, 1800, .25], [7600, 4500, .9]], .35, -21], θ: () => [[[1700, 1200, .2], [6400, 3800, .9]], .25, -23],
+  s: () => [[[6100, 1300, 1], [8000, 1900, .8], [4300, 900, .15]], 0, -11], ʃ: () => [[[2750, 450, .9], [3700, 700, .75], [5300, 1300, .35]], 0, -9],
+  x: v => [[[v, 380, 1], [3500, 900, .3]], .05, -15], β: v => [[[v, 700, .6], [5000, 4500, .4]], .15, -32],
+  p: () => [[[900, 900, 1], [3000, 3000, .25]], .1, -19], t: () => [[[4100, 1200, 1], [6200, 2000, .8]], .05, -11], k: v => [[[v, 300, 1], [2.1 * v, 800, .25]], 0, -12],
+};
+const LIKE = { v: ['f', -5], ð: ['θ', -5], z: ['s', -6], ʒ: ['ʃ', -7], ɣ: ['x', -12], β: ['β', 0], b: ['p', -5], d: ['t', -5], g: ['k', -4], ʧ: ['ʃ', 0], ʤ: ['ʃ', -4] };
+const TIME = { p: 78, t: 70, k: 68, b: 62, d: 55, g: 55, f: 105, θ: 100, s: 115, ʃ: 115, x: 100, h: 62, v: 68, β: 62, ð: 60, z: 80, ʒ: 80, ɣ: 62, ʧ: 62, ʤ: 48, m: 78, n: 70, ŋ: 80, l: 64, r: 26, w: 62, j: 58 };
+const NOSE_ECHO = { m: [420, 1080, 2250], n: [420, 1420, 2500], ŋ: [420, 1750, 2650] };
+const GLIDE = { lips: 38, tip: 48, ridge: 58, back: 58, throat: 20 };                  // how long the tongue takes to get away
+
+// ---------------------------------------------------------------- whose voice
+
+// Children are high and small-mouthed. Women's voices sink a little with age, men's rise.
+function of({ id, sex, born }, year) {
+  const age = year - born, own = n => { let h = Math.imul(id + 1, 0x9E3779B1) ^ Math.imul(n, 0x85EBCA6B); h = Math.imul(h ^ h >>> 15, 0x2C1B3C6D); return ((h ^ h >>> 13) >>> 0) / 4294967296 * 2 - 1; };
+  const f = sex === 'f', grown = Math.min(1, Math.max(0, (age - 5) / 11)), old = Math.min(1, Math.max(0, (age - 55) / 30));
+  const mix = (a, b) => a + (b - a) * grown;
+  return {
+    pitch: mix(295, f ? 205 : 116) * (1 + .13 * own(1)) * (1 + old * (f ? -.12 : .12)),
+    size: mix(1.36, f ? 1.16 : 1) * (1 + .04 * own(2)),                                // 1 is a man's mouth; more is smaller
+    breath: mix(.5, f ? .45 : .2) + .2 * own(3) * .5 + old * .35,
+    shake: .6 + old * 1.6,
+    pace: (1.08 - .08 * grown + old * .18) * (1 + .07 * own(4)),
+  };
+}
+const ROOM = .04;
+const MAN = { pitch: 115, size: 1, breath: .2, shake: .6, pace: 1 };
+
+// ---------------------------------------------------------------- from words to a moving mouth
+
+function plan(lines, who) {
+  const sounds = [], rest = (ms, end) => sounds.push({ c: ' ', ms, end });
+  lines.forEach((line, l) => {
+    const words = line.words || line, first = sounds.length;
+    if (l) rest(420, true);
+    words.forEach((w, k) => {
+      if (k) rest(k % 4 ? 34 : 70);
+      const beat = [...w].findIndex(c => VOWEL[c]);
+      [...w].forEach((c, i) => {
+        const last = i === w.length - 1, end = last && k === words.length - 1, v = !!VOWEL[c], a = w[i - 1], b = w[i + 1];
+        let ms = v ? (i === beat ? 138 : last ? 112 : 86) * (c === 'ə' ? .72 : c === 'a' ? 1.08 : c === 'i' || c === 'u' || c === 'y' ? .92 : 1) : TIME[c];
+        if (v && b && !VOWEL[b] && has(QUIET, b) && i === beat) ms *= .88;
+        if (!v && ((a && !VOWEL[a]) || (b && !VOWEL[b]))) ms *= .82;                       // consonants huddle together
+        if (c === 'r') ms = i === 0 || (a && !VOWEL[a]) ? 76 : last ? 66 : !VOWEL[b] ? 52 : 26;          // a trill at the edges of a word, a tap between vowels
+        if (end) ms *= v ? 1.45 : 1.25;
+        sounds.push({ c, ms, v, beat: i === beat, start: i === 0, last, end, word: k, words: words.length });
+      });
+    });
+    const span = sounds.slice(first), total = span.reduce((t, s) => t + s.ms, 0);
+    let t = 0;
+    for (const s of span) { s.from = t / total; t += s.ms; s.to = t / total; s.ask = line.ask; }
+  });
+  rest(120, true);
+  for (const s of sounds) s.ms *= who.pace;
+  return sounds;
+}
+
+const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+const dB = x => 10 ** (x / 20);
+
+function speak(lines, voice) {
+  const who = { ...MAN, ...voice }, sounds = plan(lines, who), K = who.size;
+  let total = 0;
+  for (const s of sounds) { s.at = total; total += Math.max(3, Math.round(s.ms / FRAME)); s.till = total; }
+  const F = [0, 1, 2].map(() => new Float32Array(total)), buzz = new Float32Array(total), puff = new Float32Array(total), nose = new Float32Array(total), pitch = new Float32Array(total), hisses = [];
+  const near = (i, d) => { for (let j = i + d; sounds[j] && !(sounds[j].c === ' ' && sounds[j].end); j += d) if (sounds[j].v) return VOWEL[sounds[j].c]; return null; };
+  const target = (i, side) => {                                 // where the mouth is as sound i begins (-1) or ends (1)
+    const s = sounds[i];
+    if (!s) return VOWEL.ə;
+    if (s.v) return VOWEL[s.c];
+    const v = near(i, side) || near(i, -side) || VOWEL.ə;
+    return s.c === ' ' ? v : held(s.c, v, sounds[i + 1] && has('aeiouøyəwj', sounds[i + 1].c));
+  };
+
+  sounds.forEach((s, i) => {
+    const { c, at, till } = s, n = till - at, prev = sounds[i - 1], next = sounds[i + 1], a = target(i, -1), b = target(i, 1);
+    const airy = next && (next.v || has(FLOW + NOSE, next.c));
+    // the mouth
+    if (s.v) {
+      const goal = VOWEL[c], enter = prev ? prev.v ? goal.map((f, k) => (f + VOWEL[prev.c][k]) / 2) : target(i - 1, 1) : goal, leave = next ? next.v ? goal.map((f, k) => (f + VOWEL[next.c][k]) / 2) : target(i + 1, -1) : goal;
+      const slow = x => !x || x.c === ' ' ? 1 : x.v ? 70 : has('wj', x.c) ? 88 : has('lr', x.c) ? 55 : GLIDE[PLACE(x.c)];
+      const far = prev && !prev.v && prev.c !== ' ' && PLACE(prev.c) !== 'lips' && goal[1] < 1100 ? 2.2 : 1;                // a long way back to o and u
+      const p = Math.min(slow(prev) * far / FRAME, n * .72), q = Math.min(slow(next) / FRAME, n * .5), weak = s.beat ? 0 : .14;      // unstressed vowels fall short
+      for (let f = 0; f < n; f++) {
+        const x = 1 - smooth((f + .5) / p), y = 1 - smooth((n - f - .5) / q);
+        for (let k = 0; k < 3; k++) { const g = goal[k] + (VOWEL.ə[k] - goal[k]) * weak; F[k][at + f] = g + (enter[k] - g) * x + (leave[k] - g) * y * (1 - x); }
+      }
+    } else if (NOSE_ECHO[c]) for (let f = 0; f < n; f++) for (let k = 0; k < 3; k++) F[k][at + f] = NOSE_ECHO[c][k];      // the tongue is in place, but the sound goes round it
+    else for (let f = 0; f < n; f++) for (let k = 0; k < 3; k++) F[k][at + f] = a[k] + (b[k] - a[k]) * (n > 1 ? f / (n - 1) : 0);
+
+    // the throat
+    const set = (track, from, to, v) => { for (let f = Math.max(0, from); f < Math.min(total, to); f++) track[f] = v; };
+    const hiss = (kind, start, len, extra = 0, rise = 12, fall = 14, heading = b[1]) => { const [name, less] = LIKE[kind] || [kind, 0], [bands, raw, level] = HISS[name](heading * K); hisses.push({ at: start, ms: len, bands, raw, level: level + less + extra, rise, fall, voiced: !has(QUIET, kind) }); };
+    const loud = dB(s.beat ? 0 : -3);
+    if (s.v) for (let f = 0; f < n; f++) buzz[at + f] = loud * (.72 + .28 * Math.sin(Math.PI * Math.min(1, (f + 1) / n * 1.15)));
+    else if (c === 'h') { set(puff, at, till, .22); if (prev && prev.v) set(buzz, at, till, .12); }
+    else if (has(STOP, c) || has('ʧʤ', c)) {
+      const quiet = has(QUIET, c), t = till * FRAME;
+      if (!quiet) set(buzz, !prev || prev.c === ' ' ? till - 5 : at, till, .2);
+      if (has('ʧʤ', c)) { const len = c === 'ʧ' ? 75 : 48; s.rub = len; hiss(c, t, len * who.pace, 0, 3, 18); if (airy) s.late = len * .9; }
+      else {
+        hiss(c, t, c === 'k' ? 20 : c === 'g' ? 14 : c === 't' ? 17 : 8, airy ? c === 't' ? -3 : 0 : -6, has('kg', c) ? 4 : 1, has('kg', c) ? 12 : 7);
+        if (c === 'g' && airy) s.late = 12;
+        if (quiet) s.late = airy ? (s.start || (next && next.beat) ? { p: 38, t: 48, k: 54 }[c] : { p: 14, t: 20, k: 26 }[c]) : 0;
+      }
+      if (!airy && next && next.c === ' ' && quiet) s.tail = true;
+    } else if (has(RUB, c)) {
+      hiss(c, at * FRAME, n * FRAME, 0, 18, 16);
+      if (!has(QUIET, c)) set(buzz, at, till, has('βɣð', c) ? .5 : .34);
+    } else if (has(NOSE, c)) { set(buzz, at, till, .5); set(nose, at, till, 1); }
+    else if (c === 'r') for (let f = 0; f < n; f++) { const beat = n <= 7 ? 1 : (f * FRAME % 37) < 17; buzz[at + f] = beat ? .16 : .75; }
+    else if (c !== ' ') set(buzz, at, till, c === 'l' ? .48 : .7);
+  });
+
+  // Nobody starts humming at full strength.
+  sounds.forEach((s, i) => { if (s.c !== ' ' && buzz[s.at] > .3 && (!i || sounds[i - 1].c === ' ')) for (let f = 0; f < 6; f++) buzz[s.at + f] *= smooth((f + .7) / 6); });
+
+  // After a hard p, t or k the breath comes before the buzz.
+  sounds.forEach((s, i) => {
+    const next = sounds[i + 1];
+    if (s.late && next) for (let f = 0; f < s.late / FRAME && next.at + f < next.till; f++) { buzz[next.at + f] = 0; puff[next.at + f] = has('ʧʤ', s.c) ? .04 : .2; }
+    if (s.tail && next) for (let f = 0; f < 10 && next.at + f < next.till; f++) { puff[next.at + f] = .09 * (1 - f / 10); for (let k = 0; k < 3; k++) F[k][next.at + f] = F[k][s.till - 1]; }
+    if (s.v && next && next.c === ' ') { const m = Math.min(18, Math.round((s.till - s.at) * .6)); for (let f = 0; f < m; f++) buzz[s.till - 1 - f] *= smooth((f + 1) / m) * .85 + .15 * (f + 1) / m; }
+  });
+
+  // The tune: each word leans on its first vowel, the line sinks, and a question climbs at the end.
+  let level = 1;
+  for (const s of sounds) for (let f = s.at; f < s.till; f++) {
+    const t = s.from === undefined ? 1 : s.from + (s.to - s.from) * (f - s.at) / (s.till - s.at);
+    let goal = s.c === ' ' && s.end ? 1.08 : 1.1 - .2 * t + (s.beat ? .16 * (1 - .4 * t) : 0);
+    if (s.ask && t > .72) goal += (t - .72) * 1.5; else if (t > .88) goal -= (t - .88) * .9;
+    level += (goal - level) * .11;
+    pitch[f] = who.pitch * level;
+  }
+  const soften = (track, k) => { const old = track.slice(); for (let f = 0; f < total; f++) { let t = 0, w = 0; for (let d = -k; d <= k; d++) if (f + d >= 0 && f + d < total) { const u = k + 1 - Math.abs(d); t += old[f + d] * u; w += u; } track[f] = t / w; } };
+  soften(buzz, 1); soften(puff, 1); soften(nose, 3); for (const f of F) soften(f, 2);
+
+  return sing({ who, total, F, buzz, puff, nose, pitch, hisses });
+}
+
+// ---------------------------------------------------------------- from a moving mouth to sound
+
+function sing({ who, total, F, buzz, puff, nose, pitch, hisses }) {
+  const N = total * STEP, out = new Float32Array(N), open = new Float32Array(N), K = who.size;
+  let seed = 12345;
+  const noise = () => { seed = Math.imul(seed, 1664525) + 1013904223 | 0; return seed / 2147483648; };
+  const echo = () => ({ a: 0, b: 0, c: 0, y1: 0, y2: 0 });
+  const tune = (r, f, w) => { r.c = -Math.exp(-2 * Math.PI * w / RATE); r.b = 2 * Math.exp(-Math.PI * w / RATE) * Math.cos(2 * Math.PI * Math.min(f, RATE * .48) / RATE); r.a = 1 - r.b - r.c; };
+  const ring = (r, x) => { const y = r.a * x + r.b * r.y1 + r.c * r.y2; r.y2 = r.y1; r.y1 = y; return y; };
+
+  const mouth = Array.from({ length: 8 }, echo), hum = echo(), zero = echo(), gap = { a: 1, b: 0, c: 0, x1: 0, x2: 0 };
+  const tilt = 1 - Math.exp(-2 * Math.PI * (4200 - 2200 * who.breath) / RATE), top = 1 - Math.exp(-2 * Math.PI * 5200 / RATE);
+  for (let k = 3; k < 8; k++) tune(mouth[k], (3350 + 980 * (k - 3)) * K, 220 + 110 * (k - 3));       // the ones that stay put
+  tune(hum, 270 * K, 100);
+  let phase = 0, period = RATE / who.pitch, dull = 0, duller = 0, wind = 0, size = 1, dc = 0, before = 0;
+  for (let f = 0; f < total; f++) {
+    const g = Math.min(total - 1, f + 1), voiced = buzz[f] > .02 || buzz[g] > .02;
+    const b0 = buzz[f], b1 = buzz[g], p0 = puff[f], p1 = puff[g];
+    for (let n = 0; n < STEP; n++) {
+      const u = n / STEP, i = f * STEP + n;
+      if (n % 22 === 0) {                                          // the mouth itself moves every millisecond, or it clicks
+        const at = track => track[f] + (track[g] - track[f]) * u, f1 = at(F[0]) * K, f2 = at(F[1]) * K, f3 = Math.max(at(F[2]) * K, f2 + 180);
+        tune(mouth[0], Math.max(f1, at(pitch) * 1.05), voiced ? 65 + f1 * .04 : 200); tune(mouth[1], f2, 75 + f2 * .025 + 200 * at(nose)); tune(mouth[2], f3, 120 + f3 * .02 + 200 * at(nose));
+        tune(zero, (270 + 200 * at(nose)) * K, 100);               // opening the nose moves this hole away from the hum
+        gap.a = 1 / zero.a; gap.b = -zero.b / zero.a; gap.c = -zero.c / zero.a;
+      }
+      if (++phase >= period) {
+        phase -= period;
+        const t = i / RATE, sway = who.shake * .006 * (Math.sin(80 * t) + Math.sin(44.6 * t) + Math.sin(29.5 * t));
+        period = RATE / (pitch[f] * (1 + sway + who.shake * .006 * noise()));
+        size = 1 + who.shake * .04 * noise();
+      }
+      const q = phase / (period * (.56 + .16 * who.breath)), flow = q < 1 ? (2 * q - 3 * q * q) * size : 0;    // one puff of the throat
+      open[i] = q < 1 ? 1 : .35;
+      dull += tilt * (flow - dull); duller += top * (dull - duller);
+      wind += top * (noise() - wind);
+      const x = (duller + wind * open[i] * (.05 + .16 * who.breath)) * (b0 + (b1 - b0) * u) + wind * .6 * (p0 + (p1 - p0) * u);
+      let y = ring(hum, x);
+      const z = gap.a * y + gap.b * gap.x1 + gap.c * gap.x2; gap.x2 = gap.x1; gap.x1 = y; y = z;
+      for (let k = 0; k < 8; k++) if (k < 3 || (3350 + 980 * (k - 3)) * K < RATE * .47) y = ring(mouth[k], y);
+      dc += .006 * (y - dc);
+      out[i] = y - dc;
+    }
+  }
+
+  // How loud are the vowels? The hisses are set against that.
+  let power = 0, count = 0;
+  for (let f = 0; f < total; f++) if (buzz[f] > .6) for (let n = 0; n < STEP; n++) { power += out[f * STEP + n] ** 2; count++; }
+  const loud = Math.sqrt(power / (count || 1)) || .1;
+  for (const h of hisses) {
+    const from = Math.round(h.at * MS), len = Math.round(h.ms * MS), bands = h.bands.map(([hz, w, g]) => { const r = echo(); tune(r, hz * (hz > 3000 ? 1 + (K - 1) * .35 : 1), w); return [r, g]; }), sound = new Float32Array(len);
+    let e = 0;
+    for (let i = -200; i < len; i++) {
+      const x = noise();
+      let y = x * h.raw;
+      for (const [r, g] of bands) y += ring(r, x) * g / Math.sqrt(r.a);
+      if (i >= 0) { sound[i] = y; e += y * y; }
+    }
+    const gain = loud * dB(h.level) / (Math.sqrt(e / len) || 1);
+    for (let i = 0; i < len && from + i < N; i++) if (from + i >= 0) out[from + i] += sound[i] * gain * smooth(i / MS / h.rise) * smooth((len - i) / MS / h.fall) * (h.voiced ? .4 + .6 * open[from + i] : 1);
+  }
+
+  // A small room, so that the gaps inside words are not dead silence.
+  const wet = new Float32Array(N);
+  for (const [ms, keep] of [[23.1, .52], [29.3, .47], [34.7, .43], [41.9, .38]]) {
+    const d = Math.round(ms * MS), line = new Float32Array(d);
+    let j = 0, soft = 0;
+    for (let i = 0; i < N; i++) { const y = line[j]; soft += .45 * (y - soft); line[j] = out[i] + soft * keep; wet[i] += y; if (++j === d) j = 0; }
+  }
+  for (let i = 0; i < N; i++) out[i] += wet[i] * ROOM;
+
+  let peak = 0;
+  for (let i = 0; i < N; i++) { const y = out[i] - .3 * before; before = out[i]; out[i] = y; peak = Math.max(peak, Math.abs(y)); }
+  for (let i = 0; i < N; i++) out[i] *= .85 / (peak || 1);
+  return out;
+}
+
+return { RATE, speak, of, VOWEL };
+});
+</script>
+<script>const SETTING = {"WORDS":[{"gloss":"water","form":"sepa"},{"gloss":"river","form":"wolta"},{"gloss":"stone","form":"gadu"},{"gloss":"mouth","form":"marek"},{"gloss":"word","form":"timba"},{"gloss":"name","form":"neku"},{"gloss":"hand","form":"pasti"},{"gloss":"shape","form":"roktu"},{"gloss":"speech","form":"tolwani"},{"gloss":"carry","form":"kelo"},{"gloss":"fall","form":"dupa"},{"gloss":"night","form":"loskan"},{"gloss":"fire","form":"beki"},{"gloss":"child","form":"mitul"},{"gloss":"mother","form":"sano"},{"gloss":"bone","form":"torga"},{"gloss":"bird","form":"piluk"},{"gloss":"sea","form":"hamat"},{"gloss":"salt","form":"kisra"},{"gloss":"give","form":"pondu"},{"gloss":"take","form":"lakse"},{"gloss":"speak","form":"tolwa"},{"gloss":"hear","form":"rimek"},{"gloss":"see","form":"sewik"},{"gloss":"know","form":"gulne"},{"gloss":"die","form":"natka"},{"gloss":"live","form":"bisok"},{"gloss":"eat","form":"kamsi"},{"gloss":"drink","form":"peltu"},{"gloss":"sing","form":"holin"},{"gloss":"forget","form":"wegun"},{"gloss":"remember","form":"noldi"},{"gloss":"change","form":"dalis"},{"gloss":"remain","form":"hesta"},{"gloss":"sleep","form":"sumar"},{"gloss":"house","form":"gobet"},{"gloss":"door","form":"denka"},{"gloss":"tree","form":"raduk"},{"gloss":"leaf","form":"lipsa"},{"gloss":"root","form":"mogi"},{"gloss":"wind","form":"husel"},{"gloss":"snow","form":"jeska"},{"gloss":"star","form":"tikan"},{"gloss":"moon","form":"balu"},{"gloss":"sun","form":"korem"},{"gloss":"day","form":"padil"},{"gloss":"year","form":"jutar"},{"gloss":"blood","form":"regas"},{"gloss":"eye","form":"sulti"},{"gloss":"ear","form":"pagno"},{"gloss":"heart","form":"dimor"},{"gloss":"tooth","form":"korpi"},{"gloss":"fish","form":"lugat"},{"gloss":"dog","form":"hupra"},{"gloss":"path","form":"wastu"},{"gloss":"boat","form":"jamek"},{"gloss":"thread","form":"nelgi"},{"gloss":"old","form":"gesto"},{"gloss":"new","form":"sija"},{"gloss":"small","form":"nipe"},{"gloss":"great","form":"marga"},{"gloss":"long","form":"duwen"},{"gloss":"one","form":"hako"},{"gloss":"two","form":"belsu"},{"gloss":"three","form":"tarmi"},{"gloss":"not","form":"gan"},{"gloss":"same","form":"punek"},{"gloss":"other","form":"tewor"},{"gloss":"who","form":"kudi"},{"gloss":"this","form":"ta"},{"gloss":"and","form":"le"},{"gloss":"we","form":"wen"},{"gloss":"you","form":"jor"},{"gloss":"I","form":"nak"},{"gloss":"to the sea","form":"hamatmu"},{"gloss":"stones","form":"gaduke"},{"gloss":"of this","form":"tana"},{"gloss":"in the mouth","form":"marekmu"}],"POEM":[{"en":"We gave the river a word.","words":[71,19,1,4]},{"en":"The river carried it to the sea,","words":[1,9,69,74]},{"en":"and the stones changed its shape.","words":[70,75,32,76,7]},{"en":"The hand forgets the stone.","words":[6,30,2]},{"en":"The stone remembers the hand.","words":[2,31,6]},{"en":"Child, who speaks when you speak?","words":[13,68,21,72,21]},{"en":"An old mouth, inside a new mouth.","words":[57,3,58,77]},{"en":"Not the same water. The same river.","words":[65,66,0,66,1]}],"KENNINGS":{"0":[[1,28],[59,17]],"1":[[61,0],[0,54]],"2":[[1,15],[17,51]],"3":[[4,36],[27,36]],"4":[[3,38],[3,16]],"5":[[73,4],[13,4]],"6":[[19,20],[20,38]],"7":[[6,31],[23,33]],"8":[[3,1],[71,4]],"9":[[20,54],[6,55]],"10":[[38,54],[41,54]],"11":[[44,34],[42,45]],"12":[[59,44],[35,44]],"13":[[59,71],[58,5]],"14":[[26,19],[62,35]],"15":[[61,51],[47,2]],"16":[[40,52],[37,13]],"17":[[60,0],[18,1]],"18":[[17,41],[17,2]],"19":[[6,72],[6,10]],"20":[[6,73],[6,3]],"21":[[3,19],[4,19]],"22":[[49,20],[4,20]],"23":[[48,20],[48,54]],"24":[[50,23],[57,23]],"25":[[61,34],[5,33]],"26":[[65,25],[45,20]],"27":[[51,20],[3,20]],"28":[[3,0],[1,20]],"29":[[16,21],[61,21]],"30":[[50,10],[65,31]],"31":[[50,33],[65,30]],"32":[[58,7],[67,45]],"33":[[2,26],[65,10]],"34":[[48,11],[48,36]],"35":[[71,36],[71,12]],"36":[[35,3],[35,48]],"37":[[16,35],[60,38]],"38":[[37,6],[59,37]],"39":[[37,3],[57,37]],"40":[[38,21],[17,6]],"41":[[40,18],[42,10]],"42":[[11,12],[11,48]],"43":[[11,44],[11,55]],"44":[[45,12],[45,48]],"45":[[44,54],[62,44]],"46":[[62,41],[61,45]],"47":[[50,1],[15,0]],"48":[[63,42],[23,36]],"49":[[22,38],[4,35]],"50":[[47,35],[15,16]],"51":[[3,2],[59,15]],"52":[[1,16],[0,13]],"53":[[36,22],[11,22]],"54":[[61,36],[2,1]],"55":[[1,35],[0,38]],"56":[[61,59],[59,1]],"57":[[61,26],[46,60]],"58":[[62,45],[65,57]],"59":[[13,7],[65,60]],"60":[[17,7],[65,59]],"61":[[1,7],[54,7]],"62":[[65,67],[65,63]],"63":[[62,67],[48,48]],"64":[[63,62],[63,67]],"65":[[65,62],[65,69]],"66":[[62,7],[62,5]],"67":[[65,69],[65,66]],"68":[[67,5],[69,5]],"69":[[69,62],[23,62]],"70":[[20,67],[66,54]],"71":[[73,72],[66,35]],"72":[[67,73],[67,50]],"73":[[69,50],[69,3]],"74":[[17,54],[17,36]],"75":[[2,2],[2,64]],"76":[[69,39],[69,5]],"77":[[3,35],[3,39]]},"NAMES":[0,1,2,12,16,18,11,42,43,44,45,41,40,38,39,37,17,55,54,56,52,4,7,29,31,58,59,61,26,36],"RIVER":[{"id":"trunk","up":null,"from":[20,290],"to":[290,280]},{"id":"north","up":"trunk","from":[290,280],"to":[500,150]},{"id":"south","up":"trunk","from":[290,280],"to":[470,400]},{"id":"fell","up":"north","from":[500,150],"to":[930,48]},{"id":"isle","up":"north","from":[500,150],"to":[930,180]},{"id":"coast","up":"south","from":[470,400],"to":[660,345]},{"id":"mouth","up":"coast","from":[660,345],"to":[930,290]},{"id":"marsh","up":"coast","from":[660,345],"to":[930,398]},{"id":"upland","up":"south","from":[470,400],"to":[930,512]}],"SITES":[{"stretch":"trunk","along":0.1,"bank":1,"named":39},{"stretch":"trunk","along":0.62,"bank":-1,"named":2},{"stretch":"north","along":0.5,"bank":-1,"named":37},{"stretch":"south","along":0.52,"bank":1,"named":36},{"stretch":"fell","along":0.28,"bank":-1,"named":40},{"stretch":"fell","along":0.8,"bank":-1,"named":41},{"stretch":"isle","along":0.3,"bank":1,"named":54},{"stretch":"isle","along":0.82,"bank":-1,"named":55},{"stretch":"coast","along":0.55,"bank":-1,"named":12},{"stretch":"mouth","along":0.38,"bank":-1,"named":38},{"stretch":"mouth","along":0.9,"bank":-1,"named":52},{"stretch":"marsh","along":0.38,"bank":1,"named":56},{"stretch":"marsh","along":0.9,"bank":-1,"named":18},{"stretch":"upland","along":0.2,"bank":1,"named":35},{"stretch":"upland","along":0.52,"bank":1,"named":16},{"stretch":"upland","along":0.88,"bank":-1,"named":43}]};</script>
+<script>
+const E = window.Engine, Voice = window.Voice, S = SETTING, M = S.WORDS.length, END = E.DEFAULTS.years;
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null)); return e; };
+const hear = (text, say) => { const b = el('button', { className: 'quiet', textContent: text }); b.onclick = () => say(b); return b; };
+const css = getComputedStyle(document.documentElement), ink = name => css.getPropertyValue('--' + name).trim();
+const COLOUR = { pale: ink('pale'), soft: ink('soft'), dim: ink('dim'), night: ink('night'), water: ink('water') };
+const FILL = [ink('pale'), ink('one'), ink('two'), ink('three'), ink('dim')];     // the old way, three new ways, every other way
+const RAMP = [ink('dim'), ink('few'), ink('some'), ink('many')];                   // no word changed, one, a few, many
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NUMBER = 'no one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const count = (n, one, many = one + 's') => n.toLocaleString('en') + ' ' + (n === 1 ? one : many);
+const seed = +(location.hash.match(/^#river-(\d+)$/) || [])[1] || 1;
+
+let world, people, living, crowd, base, run, change = null;
+let year = 0, word = S.WORDS.findIndex(w => w.gloss === 'river'), chosen = -1, only = -1, view = 'word';
+let known, differs, events = [], shownYear = -1;
+
+// ------------------------------------------------------------------ words for people and places
+
+const gloss = m => S.WORDS[m].gloss;
+const cap = s => /^[a-zθð]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s;
+const it = form => el('i', { lang: 'und', textContent: form });
+const says = (id, m, r = run) => E.text(r, id, m);
+const talks = (id, y) => people[id].mother < 0 || y >= people[id].born + 5;
+const everTalks = p => p.mother < 0 || p.born + 5 <= END;
+const nameOf = (id, r = run) => cap(people[id].mother < 0 || !r ? S.WORDS[people[id].named].form : says(people[id].mother, people[id].named, r));
+const who = id => el('button', { className: 'who', textContent: nameOf(id), onclick: () => meet(id) });
+const she = p => p.sex === 'f' ? { she: 'she', She: 'She', her: 'her', Her: 'Her' } : { she: 'he', She: 'He', her: 'his', Her: 'His' };
+function townName(v, y) {
+  const all = world.foundings.filter(f => f.village === v), f = all.filter(f => f.year <= y).pop() || all[0];
+  const elder = f.by.find(id => people[id].born <= f.year - 18);
+  return cap(run ? says(elder, S.SITES[v].named, base || run) : S.WORDS[S.SITES[v].named].form);
+}
+const homeOf = (id, y) => E.home(people[id], y)[1];
+const PLACE = ['', 'at the start of a word, before i or e', 'at the start of a word', 'at the start of a word, before another consonant', 'at the end of a word', 'between vowels, before i or e', 'between vowels', 'before another consonant',
+  'at the end of a word, after a consonant', 'after a consonant, before i or e', 'after a consonant', 'between consonants', 'in short words', 'in the first syllable when an i is coming', 'in the first syllable', 'in the first syllable, before another vowel',
+  'at the end of a word', 'later in a word when an i is coming', 'later in a word', 'later in a word, before another vowel'];
+const lispTells = l => l.to ? [it(l.sound), ' as ', it(l.to), ' ' + PLACE[l.place]] : ['no ', it(l.sound), ' ' + PLACE[l.place]];
+
+// ------------------------------------------------------------------ the map
+
+const map = $('map'), pen = map.getContext('2d'), share = $('share'), pen2 = share.getContext('2d');
+let W = 0, H = 0, tall = false, gap = 5, centre = [], label = [], toScreen = (x, y) => [x, y], routes = new Map();
+const SPIRAL = Array.from({ length: 120 }, (_, i) => [Math.cos(i * 2.39996) * Math.sqrt(i + .5), Math.sin(i * 2.39996) * Math.sqrt(i + .5)]);
+const stretch = Object.fromEntries(S.RIVER.map(r => [r.id, r]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function size(canvas, w, h) {
+  const d = Math.min(3, devicePixelRatio || 1);
+  canvas.width = w * d; canvas.height = h * d; canvas.style.height = h + 'px';
+  canvas.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+}
+function layout() {
+  W = map.parentElement.clientWidth; tall = W < 560;
+  H = tall ? clamp(innerHeight * .85, 560, 700) : clamp(innerHeight - 275, 500, Math.min(700, W * .8));
+  gap = tall ? 3.2 : clamp(W / 165, 4.1, 5.4);
+  toScreen = tall ? (x, y) => [58 + (y - 48) * (W - 80) / 464, 34 + x * (H - 60) / 1000]
+                  : (x, y) => [26 + x * (W - 30) / 1000, gap * 7 + 82 + (y - 48) * (H - gap * 14 - 136) / 464];
+  const off = gap * 7 + (tall ? 5 : 11);
+  centre = S.SITES.map(s => { const [x, y] = toScreen(...E.bend(stretch[s.stretch], s.along)); return tall ? [x + s.bank * off, y] : [x, y + s.bank * off]; });
+  routes = new Map();
+  placeLabels();
+  size(map, W, H);
+  size(share, W, 74);
+  $('now').style.height = '74px';
+}
+// A village's name goes above, below or beside it, wherever it covers least.
+function placeLabels() {
+  const r = gap * Math.sqrt(45) + 3, w = tall ? 60 : 88, h = tall ? 18 : 38, water = S.RIVER.flatMap(s => Array.from({ length: 41 }, (_, i) => toScreen(...E.bend(s, i / 40))));
+  const box = (v, k) => { const [x, y] = centre[v], [a, b] = [[x - w / 2, y - r - h], [x - w / 2, y + r], [x + r, y - h / 2], [x - r - w, y - h / 2]][k]; return [a, b, a + w, b + h]; };
+  const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const folk = centre.map(([x, y]) => [x - r, y - r, x + r, y + r]);
+  const cost = (v, k) => {
+    const b = box(v, k), natural = S.SITES[v].bank < 0 ? 0 : 1;
+    let t = k === natural ? 0 : k < 2 ? 60 : 90;
+    centre.forEach((_, u) => { if (u !== v) t += 2 * over(b, folk[u]) + 3 * over(b, box(u, label[u])); });
+    for (const [x, y] of water) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) t += 30;
+    return b[0] < 0 || b[1] < 0 || b[2] > W || b[3] > H ? t + 1e5 : t;
+  };
+  label = S.SITES.map(s => s.bank < 0 ? 0 : 1);
+  for (let round = 0; round < 6; round++) label.forEach((_, v) => label[v] = [0, 1, 2, 3].map(k => [cost(v, k), k]).sort((a, b) => a[0] - b[0])[0][1]);
+}
+const spotOf = ([, v, slot]) => [centre[v][0] + SPIRAL[slot][0] * gap, centre[v][1] + SPIRAL[slot][1] * gap];
+
+// The way by water between two villages.
+function route(a, b) {
+  const key = a * 100 + b;
+  if (routes.has(key)) return routes.get(key);
+  const line = id => id ? [...line(stretch[id].up), id] : [], A = S.SITES[a], B = S.SITES[b], la = line(A.stretch), lb = line(B.stretch), pts = [];
+  const go = (id, from, to) => { for (let i = 0; i <= 14; i++) pts.push(toScreen(...E.bend(stretch[id], from + (to - from) * i / 14))); };
+  let k = 0;
+  while (la[k] && la[k] === lb[k]) k++;
+  if (k === la.length && k === lb.length) go(A.stretch, A.along, B.along);
+  else {
+    if (k < la.length) { go(A.stretch, A.along, 0); for (let i = la.length - 2; i >= k; i--) go(la[i], 1, 0); }
+    if (k === lb.length) go(B.stretch, 1, B.along);
+    if (k === la.length) go(A.stretch, A.along, 1);
+    if (k < lb.length) { for (let i = k; i < lb.length - 1; i++) go(lb[i], 0, 1); go(B.stretch, 0, B.along); }
+  }
+  routes.set(key, pts);
+  return pts;
+}
+function along(pts, t) {
+  let total = 0;
+  const step = pts.map((p, i) => i ? Math.hypot(p[0] - pts[i-1][0], p[1] - pts[i-1][1]) : 0);
+  for (const s of step) total += s;
+  let left = t * total;
+  for (let i = 1; i < pts.length; i++) {
+    if (left <= step[i] || i === pts.length - 1) { const f = step[i] ? Math.min(1, left / step[i]) : 1; return [pts[i-1][0] + (pts[i][0] - pts[i-1][0]) * f, pts[i-1][1] + (pts[i][1] - pts[i-1][1]) * f]; }
+    left -= step[i];
+  }
+  return pts[0];
+}
+const TRIP = 3;                                                     // years a move takes on the map
+function spot(p, t) {
+  let k = 0;
+  while (k + 1 < p.stays.length && p.stays[k + 1][0] <= t) k++;
+  const here = spotOf(p.stays[k]), since = t - p.stays[k][0];
+  if (!k || since >= TRIP || still) return here;
+  const from = spotOf(p.stays[k - 1]);
+  return along([from, ...route(p.stays[k - 1][1], p.stays[k][1]), here], since / TRIP);
+}
+
+function draw() {
+  pen.clearRect(0, 0, W, H);
+  pen.lineCap = 'round';
+  // water
+  pen.fillStyle = pen.strokeStyle = COLOUR.water;
+  pen.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const y = i * 15, [px, py] = toScreen(952 + Math.sin(i * .9) * 7 + Math.sin(i * .37) * 9, y - 40);
+    if (tall) pen.lineTo(i ? i === 40 ? W : px : 0, py); else pen.lineTo(px, i ? i === 40 ? H : py : 0);
+  }
+  pen.lineTo(W, H); pen.lineTo(tall ? 0 : W, tall ? H : 0); pen.closePath(); pen.fill();
+  const wide = { trunk: 15, north: 11, south: 11, coast: 9 }, thin = tall ? .55 : W / 1000 + .15;
+  for (const r of S.RIVER) {
+    pen.lineWidth = (wide[r.id] || 7.5) * thin;
+    pen.beginPath();
+    for (let i = 0; i <= 30; i++) pen.lineTo(...toScreen(...E.bend(r, i / 30)));
+    if (!wide[r.id]) pen.lineTo(...toScreen(970, r.to[1]));
+    pen.stroke();
+  }
+  if (!world) return;
+
+  const y = Math.floor(year), dot = gap * .68;
+  // how the chosen person's word got to them
+  if (chosen >= 0 && known && view === 'word' && everTalks(people[chosen])) {
+    pen.strokeStyle = COLOUR.pale; pen.lineWidth = tall ? 1.5 : 2; pen.setLineDash([1, 6]);
+    for (const [a, b] of journey(chosen).hops) { pen.beginPath(); for (const q of route(a, b)) pen.lineTo(...q); pen.stroke(); }
+    pen.setLineDash([]);
+  }
+  // people
+  for (const id of living[y]) {
+    const p = people[id], [px, py] = spot(p, year);
+    const grown = p.born < 0 ? 1 : Math.min(1, .4 + (year - p.born) * .4), left = Math.min(1, (p.dies - year) / 2.5);
+    pen.globalAlpha = Math.max(.08, left);
+    pen.beginPath();
+    if (!talks(id, y) || !run) {
+      if (!run && p.born < 0) { pen.fillStyle = COLOUR.pale; pen.arc(px, py, dot, 0, 7); pen.fill(); continue; }
+      pen.strokeStyle = COLOUR.dim; pen.lineWidth = 1.2; pen.arc(px, py, dot * .72 * grown, 0, 7); pen.stroke();
+      continue;
+    }
+    const kind = view === 'change' ? differs.level[id] : known.kind[id];
+    if (only >= 0 && kind !== only) pen.globalAlpha *= .18;
+    pen.fillStyle = view === 'change' ? RAMP[kind] : FILL[kind];
+    pen.arc(px, py, dot, 0, 7); pen.fill();
+  }
+  pen.globalAlpha = 1;
+  // what each village mostly says
+  const mostly = local(y), big = tall ? 14 : 18, small = tall ? 0 : 13;
+  const write = (text, x, y, size, colour) => {
+    pen.font = `${size}px "Gentium Plus", Cambria, serif`; pen.lineJoin = 'round';
+    pen.strokeStyle = COLOUR.night; pen.lineWidth = 4; pen.strokeText(text, x, y);
+    pen.fillStyle = colour; pen.fillText(text, x, y);
+  };
+  for (let v = 0; v < centre.length; v++) {
+    const n = crowd[v][y];
+    if (!n) continue;
+    const [cx, cy] = centre[v], r = gap * Math.sqrt(Math.max(n, 24)) + 6, k = label[v];
+    pen.textAlign = k === 2 ? 'left' : k === 3 ? 'right' : 'center';
+    const x = k === 2 ? cx + r : k === 3 ? cx - r : cx, line = [cy - r, cy + r + big * .8, cy + (small ? 0 : big * .3), cy + (small ? 0 : big * .3)][k];
+    if (small) write(townName(v, y), x, k ? line + 16 : line - big - 1, small, COLOUR.soft);
+    write(mostly[v] || '', x, line, big, COLOUR.pale);
+  }
+  // whoever is talking
+  if (speaker >= 0) {
+    const [px, py] = spot(people[speaker], year), [cx, cy] = centre[homeOf(speaker, y)];
+    pen.strokeStyle = COLOUR.pale; pen.lineWidth = 2;
+    pen.beginPath(); pen.arc(cx, cy, gap * 7.2, 0, 7); pen.stroke();
+    pen.beginPath(); pen.arc(px, py, dot + 4, 0, 7); pen.stroke();
+  }
+  // whoever you are looking at, and their family
+  if (chosen >= 0) {
+    const p = people[chosen], near = [p.mother, p.father, ...p.kids, ...p.weddings.map(w => w[1])];
+    const ring = (id, r, w) => {
+      const q = people[id];
+      if (id < 0 || !q || y < q.born || y >= q.dies) return;
+      const [px, py] = spot(q, year);
+      pen.strokeStyle = COLOUR.pale; pen.lineWidth = w; pen.beginPath(); pen.arc(px, py, r, 0, 7); pen.stroke();
+    };
+    near.forEach(id => id >= 0 && ring(id, dot + 2, 1.2));
+    ring(chosen, dot + 4.5, 2.4);
+  }
+}
+let localAt = '', localIs = [];
+function local(y) {
+  const key = [y, word, run === base, !!run].join();
+  if (key === localAt) return localIs;
+  localAt = key;
+  if (!run) return localIs = centre.map((_, v) => crowd[v][y] ? S.WORDS[word].form : '');
+  const n = centre.map(() => new Map());
+  for (const id of living[y]) if (talks(id, y)) { const m = n[homeOf(id, y)], f = known.form[id]; m.set(f, (m.get(f) || 0) + 1); }
+  return localIs = n.map(m => [...m].sort((a, b) => b[1] - a[1])[0]?.[0]);
+}
+
+// ------------------------------------------------------------------ one word, everywhere and always
+
+const STEP = 10, SLICES = END / STEP + 1;
+function study(m) {
+  hush();
+  const old = S.WORDS[m].form, form = people.map(p => everTalks(p) ? says(p.id, m) : null), years = new Map();
+  for (const p of people) if (form[p.id] !== null) years.set(form[p.id], (years.get(form[p.id]) || 0) + Math.min(END, p.dies) - Math.max(0, p.mother < 0 ? 0 : p.born + 5));
+  const top = [...years].filter(([f]) => f !== old).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+  const kind = form.map(f => f === old ? 0 : top.includes(f) ? 1 + top.indexOf(f) : 4);
+  const over = Array.from({ length: 5 }, () => new Float64Array(SLICES)), all = new Float64Array(SLICES);
+  for (const p of people) if (form[p.id] !== null)
+    for (let i = Math.ceil(Math.max(0, p.mother < 0 ? 0 : p.born + 5) / STEP); i < SLICES && i * STEP < p.dies; i++) { over[kind[p.id]][i]++; all[i]++; }
+  known = { m, old, form, top, kind, over, all };
+  tellThread();
+}
+// How differently everyone talks because of the change you made.
+function compare() {
+  const level = new Uint8Array(people.length), n = new Uint8Array(people.length), yours = new Uint8Array(people.length), over = new Float64Array(SLICES), all = new Float64Array(SLICES);
+  const memo = new Map(), mark = run.meddled, lisp = !!change.lisp;
+  const mine = id => {
+    if (!memo.has(id)) { const s = run.sayings[id]; memo.set(id, (lisp ? s.lisp === mark : id === mark) || (s.was >= 0 && !s.parts && mine(s.was))); }
+    return memo.get(id);
+  };
+  for (const p of people) if (everTalks(p)) {
+    let d = 0;
+    for (let m = 0; m < M; m++) {
+      if (says(p.id, m) !== says(p.id, m, base)) d++;
+      if (mine(run.says[p.id * M + m])) yours[p.id] = 1;
+    }
+    n[p.id] = d; level[p.id] = d === 0 ? 0 : d === 1 ? 1 : d < 5 ? 2 : 3;
+    for (let i = Math.ceil(Math.max(0, p.mother < 0 ? 0 : p.born + 5) / STEP); i < SLICES && i * STEP < p.dies; i++) { all[i]++; if (d) over[i]++; }
+  }
+  differs = { level, n, yours, over, all };
+}
+
+function drawShare() {
+  pen2.clearRect(0, 0, W, 74);
+  if (!known) return;
+  const pad = 8, X = i => pad + i / (SLICES - 1) * (W - 2 * pad), bands = view === 'change' ? [differs.over] : known.over, all = view === 'change' ? differs.all : known.all;
+  const base = new Float64Array(SLICES);
+  bands.forEach((band, k) => {
+    if (!band.some(v => v)) return;
+    pen2.beginPath();
+    for (let i = 0; i < SLICES; i++) pen2.lineTo(X(i), 72 - 70 * (base[i] + band[i]) / (all[i] || 1));
+    for (let i = SLICES - 1; i >= 0; i--) pen2.lineTo(X(i), 72 - 70 * base[i] / (all[i] || 1));
+    pen2.closePath();
+    pen2.globalAlpha = only >= 0 && only !== k && view === 'word' ? .2 : 1;
+    pen2.fillStyle = view === 'change' ? RAMP[2] : FILL[k]; pen2.fill();
+    pen2.strokeStyle = COLOUR.night; pen2.lineWidth = 1.5; pen2.stroke();
+    for (let i = 0; i < SLICES; i++) base[i] += band[i];
+  });
+  pen2.globalAlpha = 1;
+  pen2.fillStyle = COLOUR.dim; pen2.fillRect(pad, 72.5, W - 2 * pad, 1);
+}
+
+// ------------------------------------------------------------------ what happened
+
+function firsts() {                                                 // who said a form first, who said it last
+  const first = new Map(), last = new Map();
+  for (const { child, year } of world.lessons) if (!first.has(known.form[child])) first.set(known.form[child], { id: child, year });
+  for (const p of people) { const f = known.form[p.id]; if (f !== null && (!last.has(f) || people[last.get(f)].dies < p.dies)) last.set(f, p.id); }
+  return { first, last };
+}
+function madeWords(r) {
+  const root = new Map(), find = id => { if (!root.has(id)) { const s = r.sayings[id]; root.set(id, s.parts ? id : s.was < 0 ? -1 : find(s.was)); } return root.get(id); };
+  const n = new Map();
+  for (const p of people) if (everTalks(p)) for (let m = 0; m < M; m++) { const k = find(r.says[p.id * M + m]); if (k >= 0) { const e = n.get(k) || { ever: 0, now: 0 }; e.ever++; if (p.dies > END) e.now++; n.set(k, e); } }
+  return [...n].map(([id, e]) => ({ ...r.sayings[id], ...e })).filter(s => s.ever >= 100).sort((a, b) => b.ever - a.ever);
+}
+const kenning = s => s.parts.map(k => gloss(run.sayings[k].word)).join('-');
+
+function chronicle() {
+  const crew = people.filter(p => p.mother < 0), here = sex => NUMBER[crew.filter(p => p.sex === sex && p.dies > 0).length], lost = crew.filter(p => p.dies <= 0);
+  const list = [{ year: 0, tell: () => [cap(here('f')) + ` women and ${here('m')} men get out of the boats.`, ...lost.flatMap(p => [' ', who(p.id), `, whose name meant “${gloss(p.named)}”, died on the way.`])] }];
+  world.foundings.forEach((f, i) => {
+    if (!i) return;
+    const again = world.foundings.some((g, j) => j < i && g.village === f.village);
+    list.push({ year: f.year, tell: () => again
+      ? [`${count(f.by.length, 'person', 'people')} from ${townName(f.from, f.year)} move into the empty houses at ${townName(f.village, f.year - 1)}.`]
+      : [`${count(f.by.length, 'person', 'people')} leave ${townName(f.from, f.year)} by boat and start ${townName(f.village, f.year)}. The name means “${gloss(S.SITES[f.village].named)}”.`] });
+  });
+  crowd.forEach((n, v) => { for (let y = 1; y <= END; y++) if (n[y - 1] && !n[y]) list.push({ year: y, tell: () => [`The last person leaves ${townName(v, y)}.`] }); });
+  if (run) {
+    const { first, last } = firsts();
+    for (const f of [known.old, ...known.top]) {
+      const a = first.get(f), z = last.get(f);
+      if (f !== known.old && a) {
+        const s = run.sayings[run.says[a.id * M + word]];
+        if (!s.parts) list.push({ year: a.year, tell: () => [who(a.id), ` is five. ${she(people[a.id]).She} hears `, it(E.written(run.sayings[s.was])), ' and says ', it(f), '.'] });
+      }
+      if (z !== undefined && people[z].dies <= END) list.push({ year: people[z].dies, tell: () => [who(z), ` dies at ${people[z].dies - people[z].born}, the last person to say `, it(f), '.'] });
+    }
+    known.top.forEach((f, k) => { for (let i = 1; i < SLICES; i++) if (known.over[k + 1][i] > known.all[i] / 2) { list.push({ year: i * STEP, tell: () => ['Most people on the river now say ', it(f), '.'] }); break; } });
+    for (const s of madeWords(run).slice(0, 6)) list.push({ year: s.year, tell: () => ['To ', who(s.by), `, five, “${gloss(s.word)}” and “${gloss(s.clash)}” sound the same. So ${she(people[s.by]).she} makes a new word: `, it(E.written(s)), `, ${kenning(s)}.`] });
+  }
+  events = list.sort((a, b) => a.year - b.year);
+}
+
+// ------------------------------------------------------------------ one person
+
+// Who a person's word came from, back to whoever first said it that way.
+function journey(id, m = word) {
+  const chain = [], hops = [], mine = run.sayings[run.says[id * M + m]], form = E.written(mine);
+  let p = id, start = mine;
+  while (start.was >= 0 && !start.parts && E.written(run.sayings[start.was]) === form) start = run.sayings[start.was];
+  for (;;) {
+    const from = run.from[p * M + m];
+    if (p === start.by || from < 0 || from === p) break;
+    const learnt = people[p].born + 5, now = homeOf(p, learnt), then = people[from].mother < 0 ? 0 : homeOf(from, people[from].born + 5);
+    if (now !== then) hops.push([then, now]);
+    chain.push(from);
+    p = from;
+  }
+  return { chain, hops, start, form };
+}
+// What a child settled on after listening, before any lisp or new-made word.
+function learnt(id, m) {
+  let s = base.sayings[base.says[id * M + m]];
+  while (s.by === id && (s.parts || s.lisp >= 0)) s = base.sayings[s.was];
+  return E.written(s);
+}
+function meet(id, go = false) {
+  chosen = id; only = -1;
+  if (go) year = clamp(people[id].born + 25, 0, Math.min(END, people[id].dies - 1));
+  tellPerson(); show(true);
+  if ($('person').getBoundingClientRect().top < 0) goTo($('person'));
+}
+function tellPerson() {
+  const box = $('person');
+  if (speech && box.contains(speech.button)) hush();
+  if (chosen < 0) {
+    box.replaceChildren(el('p', { textContent: 'Everyone on this river has a name, a mother and a way of talking. Tap a dot to meet them.' }),
+      el('button', { className: 'quiet', textContent: 'Meet someone', disabled: !run, onclick: () => { const now = living[Math.floor(year)].filter(id => talks(id, Math.floor(year))); meet(now[Math.floor(Math.random() * now.length)]); } }));
+    return;
+  }
+  const p = people[chosen], { She, she: they, her } = she(p), y = Math.floor(year), here = y >= p.born && y < p.dies, list = ids => ids.flatMap((id, i) => [i ? i === ids.length - 1 ? ' and ' : ', ' : '', who(id)]);
+  const life = [el('h2', { lang: 'und', textContent: nameOf(chosen) }), el('p', {}, `Named for “${gloss(p.named)}”. `,
+    p.mother < 0 ? `One of the twenty-four who set out in the boats, aged ${-p.born} the year they landed.` : [`Born in ${p.born} in ${townName(p.stays[0][1], p.born)} to `, who(p.mother), ' and ', who(p.father), '.'])];
+  const more = el('p');
+  p.weddings.forEach(([when, q], i) => {
+    const moved = p.stays.some(s => s[0] === when && when > 0 && homeOf(p.id, when - 1) !== s[1]);
+    more.append(`${i ? 'Then married' : 'Married'} `, who(q), ` in ${when}${moved ? ` and moved to ${townName(homeOf(p.id, when), when)}` : ''}. `);
+  });
+  if (p.kids.length) more.append(`Had ${count(p.kids.length, 'child', 'children')}: `, ...list(p.kids), '. ');
+  if (run !== base && nameOf(chosen) !== nameOf(chosen, base)) more.append(`Without your change ${they} would have been called `, it(nameOf(chosen, base)), '. ');
+  let elder = p, mothers = 0;
+  while (elder.mother >= 0) { elder = people[elder.mother]; mothers++; }
+  if (mothers > 1) more.append(`Mother to mother, ${mothers} women lead back to `, who(elder.id), ', who came in the boats. ');
+  more.append(p.dies > END ? `Still alive in the year 2000, aged ${END - p.born}.` : `Died in ${p.dies}, aged ${p.dies - p.born}.`);
+  const parts = [...life, more];
+  if (!here) parts.push(el('p', {}, el('button', { className: 'quiet', textContent: `Go to ${clamp(p.born + 25, 0, Math.min(END, p.dies - 1))}, ${they === 'she' ? 'her' : 'his'} time`, onclick: () => meet(chosen, true) })));
+
+  if (run && !everTalks(p)) parts.push(el('p', { textContent: `${She} is still too young to talk when this history ends.` }));
+  else if (run) {
+    const { chain, start, form } = journey(chosen), from = chain[0], line = el('p', {}, `For “${gloss(word)}” ${they} says `, it(form), '. ');
+    const kin = from === p.mother ? `, ${her} mother` : from === p.father ? `, ${her} father` : '';
+    if (start.by === chosen && start.parts) line.append(`${She} made it up, out of ${start.parts.map(k => `“${gloss(run.sayings[k].word)}”`).join(' and ')}.`);
+    else if (start.by === chosen) line.append(`${She} was the first. Everyone around ${they === 'she' ? 'her' : 'him'} said `, it(E.written(run.sayings[start.was])), '.');
+    else if (p.mother < 0) line.append('So does everyone in the boats.');
+    else {
+      line.append(`${She} got it from `, who(from), `${kin}. `);
+      if (start.by < 0) line.append(`It has come down through ${count(chain.length, 'person', 'people')} from the boats, unchanged.`);
+      else if (chain.length > 1) line.append(`It came down through ${count(chain.length, 'person', 'people')} from `, who(start.by),
+        ...(start.parts ? [`, who made it up in ${start.year}.`] : [', who heard ', it(E.written(run.sayings[start.was])), ` in ${start.year} and got it wrong.`]));
+    }
+    const id = chosen, him = they === 'she' ? 'her' : 'him', poem = S.POEM.map(l => el('p', {}, it(l.words.map(m => says(id, m)).join(' ')), el('span', { textContent: l.en })));
+    const whole = el('details', { className: 'poem' }, el('summary', { textContent: `The poem, the way ${they} says it` }), ...poem);
+    parts.push(line, el('div', { className: 'chips' }, hear(`Hear ${him} say it`, b => aloud(b, [{ id, lines: [[says(id, word)]] }])),
+      hear(`Hear ${him} say the poem`, b => { whole.open = true; sayPoem(b, id, poem); })), whole);
+    if (p.mother >= 0) {
+      const slips = E.mistakes(learnt(chosen, word)).sort((a, b) => b.weight - a.weight).slice(0, 6), lisps = E.possibleLisps(base, chosen).filter(l => l.words > 2).sort((a, b) => b.words * b.weight - a.words * a.weight).slice(0, 3);
+      parts.push(el('p', { textContent: `What if, at five, ${they} had misheard “${gloss(word)}” as` }), el('div', { className: 'chips' }, slips.map(s => el('button', { className: 'quiet', onclick: () => meddle({ word, to: s.form }) }, it(s.form)))));
+      if (lisps.length) parts.push(el('p', { textContent: 'Or had a lisp, and always said' }), el('div', { className: 'chips' }, lisps.map(l => el('button', { className: 'quiet', onclick: () => meddle({ lisp: l }) }, ...lispTells(l)))));
+    }
+  }
+  box.replaceChildren(...parts);
+}
+
+// ------------------------------------------------------------------ voices
+
+let audio = null, speech = null, speaker = -1;
+function hush() {
+  if (!speech) return;
+  const { out, nodes, timers, button, label, after } = speech, now = audio.currentTime;
+  out.gain.setTargetAtTime(0, now, .012);                           // fade, so that cutting someone short doesn't click
+  nodes.forEach(n => n.stop(now + .08));
+  timers.forEach(clearTimeout);
+  button.textContent = label;
+  speech = null; speaker = -1;
+  after?.();
+}
+// One thing after another. Each is worked out while the one before it is being said. The same button again stops it.
+async function aloud(button, parts, after) {
+  const again = speech?.button === button;
+  hush(); pause();
+  if (again) return;
+  audio ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+  audio.resume();
+  const out = audio.createGain(), mine = speech = { out, nodes: [], timers: [], button, label: button.textContent, after };
+  const later = (f, at) => mine.timers.push(setTimeout(f, Math.max(0, (at - audio.currentTime) * 1000)));
+  out.connect(audio.destination);
+  button.style.minWidth = button.offsetWidth + 'px'; button.textContent = 'Stop';
+  let at = audio.currentTime + .08;
+  for (const { lines, id, when = Math.floor(year), tell } of parts) {
+    const p = people[id], sound = Voice.speak(lines, Voice.of(p, clamp(when, p.born + 5, p.dies - 1))), buffer = audio.createBuffer(1, sound.length, Voice.RATE), node = audio.createBufferSource();
+    buffer.copyToChannel(sound, 0); node.buffer = buffer; node.connect(out);
+    at = Math.max(at, audio.currentTime + .03);
+    node.start(at); mine.nodes.push(node);
+    if (tell) later(tell, at);
+    at += buffer.duration;
+    await new Promise(r => later(r, at - .4));
+    if (speech !== mine) return;
+  }
+  later(() => speech === mine && hush(), at);
+}
+// The word goes down the river: one voice from every village, the way that village mostly says it.
+$('hear').onclick = () => {
+  const y = Math.floor(year), mostly = local(y), parts = [];
+  world.far[0].map((d, v) => [d, v]).sort((a, b) => a[0] - b[0]).forEach(([, v]) => {
+    const voices = living[y].filter(id => talks(id, y) && homeOf(id, y) === v && known.form[id] === mostly[v]);
+    if (!voices.length) return;
+    const id = voices[Math.floor(Math.random() * voices.length)];
+    parts.push({ lines: [[mostly[v]]], id, tell: () => { speaker = id; draw(); } });
+  });
+  aloud($('hear'), parts, draw);
+};
+const sayPoem = (button, id, lines) => aloud(button, S.POEM.map((l, i) => ({ id, lines: [{ words: l.words.map(m => says(id, m)), ask: l.en.endsWith('?') }], tell: () => lines.forEach((p, k) => p.classList.toggle('now', k === i)) })), () => lines.forEach(p => p.classList.remove('now')));
+
+// ------------------------------------------------------------------ changing one childhood
+
+const rest = (() => { const c = new MessageChannel(), q = []; c.port1.onmessage = () => q.shift()(); return () => new Promise(r => { q.push(r); c.port2.postMessage(0); }); })();
+async function unroll(steps, tell) {                                // run history without freezing the page
+  let t = performance.now(), r = steps.next();
+  while (!r.done) {
+    if (performance.now() - t > 24) { tell(r.value.done); await rest(); t = performance.now(); }
+    r = steps.next();
+  }
+  return r.value;
+}
+let busy = false;
+async function meddle(what) {
+  if (busy) return;
+  busy = true; stop(); hush();
+  const child = chosen, lesson = world.lessons.find(l => l.child === child), box = $('change');
+  const wait = el('p', { textContent: 'Living it all again' });
+  box.hidden = false; box.replaceChildren(wait);
+  box.scrollIntoView({ block: 'nearest' });
+  const other = await unroll(E.talk(S, world, seed, {}, { base, child, ...(what.lisp ? { lisp: what.lisp } : { word: what.word, to: what.to }) }), d => wait.textContent = `Living it all again: year ${Math.round(d * END)}`);
+  run = other; change = { ...what, child, year: lesson.year }; view = 'change'; only = -1;
+  study(word); compare(); chronicle(); year = Math.max(0, lesson.year - 1);
+  busy = false;
+  tellPerson(); show(true); drawShare(); play();
+}
+function tellChange() {
+  const box = $('change');
+  if (!change || busy) { if (!busy) box.hidden = true; return; }
+  const { child, lisp, to } = change, y = Math.floor(year), now = living[y].filter(id => talks(id, y)), P = she(people[child]);
+  const different = now.filter(id => differs.n[id]).length, each = Math.round(now.reduce((t, id) => t + differs.n[id], 0) / (different || 1)), yours = now.filter(id => differs.yours[id]).length;
+  const what = lisp ? [who(child), ' always says ', ...lispTells(lisp), '.'] : [who(child), ' says ', it(to), ` for “${gloss(change.word)}”, not `, it(says(child, change.word, base)), '.'];
+  const state = y < change.year ? 'Nothing has changed yet.'
+    : !different && !yours ? 'By now it is as if it never happened.'
+    : `Now ${different.toLocaleString('en')} of ${count(now.length, 'person', 'people')} say something they would not have said${different > 1 && each > 1 ? `, in about ${each} of their ${M} words` : ''}. ` + (yours ? `${yours.toLocaleString('en')} still ${yours === 1 ? 'talks' : 'talk'} ${P.her} way.` : `Nobody talks ${P.her} way any more.`);
+  box.hidden = false;
+  box.replaceChildren(el('p', {}, `Your change, in ${change.year}: `, ...what), el('p', { textContent: state }),
+    el('div', { className: 'chips', style: 'margin:0' }, el('button', { className: 'quiet', textContent: view === 'change' ? `Show how they say “${gloss(word)}”` : 'Show who it changed', onclick: () => { view = view === 'change' ? 'word' : 'change'; only = -1; show(true); drawShare(); } }),
+      el('button', { className: 'quiet', textContent: 'Put it back', onclick: () => { run = base; change = null; view = 'word'; only = -1; study(word); chronicle(); tellPerson(); show(true); drawShare(); } })));
+}
+
+// ------------------------------------------------------------------ putting it on the page
+
+function tellWays() {
+  const y = Math.floor(year), box = $('ways');
+  if (!known) return box.replaceChildren();
+  if (view === 'change') return box.replaceChildren(...['same words as before', 'one word different', 'two to four', 'five or more'].map((t, i) => { const k = el('span', { className: 'key', textContent: t }); k.style.setProperty('--c', RAMP[i]); return k; }));
+  const n = [0, 0, 0, 0, 0], others = new Set();
+  for (const id of living[y]) if (talks(id, y)) { n[known.kind[id]]++; if (known.kind[id] === 4) others.add(known.form[id]); }
+  const names = [known.old, ...known.top];
+  box.replaceChildren(...[0, 1, 2, 3, 4].filter(k => n[k] || k === only).map(k => {
+    const b = el('button', { className: 'way', onclick: () => { only = only === k ? -1 : k; show(true); drawShare(); } }, k < 4 ? it(names[k]) : `${others.size} other ${others.size === 1 ? 'way' : 'ways'}`, el('small', { textContent: n[k].toLocaleString('en') }));
+    b.style.setProperty('--c', FILL[k]); b.setAttribute('aria-pressed', only === k);
+    return b;
+  }));
+}
+function tellChronicle() {
+  const y = Math.floor(year), past = events.filter(e => e.year <= y).slice(chosen >= 0 || change ? -1 : -3).reverse();
+  $('chronicle').replaceChildren(...past.map(e => el('li', {}, el('span', { textContent: e.year }), el('span', {}, ...e.tell()))));
+}
+function show(all = false) {
+  const y = Math.floor(year);
+  draw();
+  if (!all && y === shownYear) return;
+  shownYear = y;
+  $('year').value = y;
+  $('now').style.left = 8 + y / END * (W - 16) - 1 + 'px';
+  tellWays(); tellChronicle(); tellChange();
+}
+
+let playing = 0, before = 0;
+function play() {
+  if (playing || !run) return;
+  hush();
+  if (year >= END) year = 0;
+  $('pass').textContent = 'Stop';
+  before = performance.now();
+  const tick = t => {
+    year = Math.min(END, year + Math.min(.1, (t - before) / 1000) * (view === 'change' ? 24 : 12)); before = t;
+    show();
+    if (year >= END) return stop();
+    playing = requestAnimationFrame(tick);
+  };
+  playing = requestAnimationFrame(tick);
+}
+function pause() { cancelAnimationFrame(playing); playing = 0; if (run) $('pass').textContent = 'Let time pass'; }
+function stop() { pause(); if (world) tellPerson(); }
+$('pass').onclick = () => playing ? stop() : play();
+$('year').oninput = e => { stop(); hush(); year = +e.target.value; show(); };
+$('word').append(...S.WORDS.map((w, i) => el('option', { value: i, textContent: w.gloss, selected: i === word })));
+$('word').onchange = e => { hush(); word = +e.target.value; only = -1; if (run) { study(word); chronicle(); tellPerson(); } show(true); drawShare(); };
+
+const nearest = e => {
+  const box = map.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  let best = -1, d = e.pointerType === 'touch' ? 22 : 11;
+  if (world) for (const id of living[Math.floor(year)]) { const [px, py] = spot(people[id], year), q = Math.hypot(px - x, py - y); if (q < d) { d = q; best = id; } }
+  return best;
+};
+map.onclick = e => { const id = nearest(e); if (id >= 0) meet(id); };
+map.onpointermove = e => {
+  if (e.pointerType === 'touch') return;
+  const id = nearest(e), tip = $('tip');
+  tip.hidden = id < 0;
+  if (id < 0) return;
+  const [px, py] = spot(people[id], year), age = Math.floor(year) - people[id].born, talking = run && talks(id, Math.floor(year));
+  tip.replaceChildren(`${nameOf(id)}, ${age}${talking ? ': ' : ''}`, talking ? view === 'change' ? count(differs.n[id], 'word') + ' different' : it(known.form[id]) : '');
+  tip.style.left = clamp(px, 60, W - 60) + 'px'; tip.style.top = py + 'px';
+};
+map.onpointerleave = () => $('tip').hidden = true;
+let scrubbing = false;
+const yearAt = e => clamp((e.clientX - share.getBoundingClientRect().left - 8) / (W - 16), 0, 1) * END;
+share.onpointerdown = e => { stop(); hush(); scrubbing = true; share.setPointerCapture(e.pointerId); year = yearAt(e); show(); };
+share.onpointermove = e => {
+  if (scrubbing) { year = yearAt(e); show(); }
+  if (!known) return;
+  const y = yearAt(e), i = Math.round(y / STEP), tip = $('when'), names = [known.old, ...known.top, 'other ways'], all = view === 'change' ? differs.all[i] : known.all[i];
+  const parts = view === 'change' ? [`${Math.round(100 * differs.over[i] / all)}% of people changed`] : known.over.map((b, k) => [names[k], b[i] / all]).filter(x => x[1] >= .005).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f, s]) => `${f} ${Math.round(100 * s)}%`);
+  tip.hidden = false; tip.textContent = `${i * STEP}: ${parts.join(', ')}`;
+  tip.style.left = clamp(8 + y / END * (W - 16), 110, W - 110) + 'px'; tip.style.top = '8px';
+};
+share.onpointerup = share.onpointercancel = () => scrubbing = false;
+share.onpointerleave = () => $('when').hidden = true;
+
+// Who the people of the year 2000 come from.
+function tellWomen() {
+  const first = new Int32Array(people.length), boats = new Int32Array(people.length), steps = new Int32Array(people.length);
+  for (const p of people) {
+    const old = p.mother < 0;
+    first[p.id] = old ? p.id : first[p.mother]; steps[p.id] = old ? 0 : steps[p.mother] + 1;
+    boats[p.id] = old ? 1 << p.id : boats[p.mother] | boats[p.father];
+  }
+  const now = living[END], bits = x => x.toString(2).replace(/0/g, '').length, everyone = bits(now.reduce((a, id) => a & boats[id], -1)), anyone = bits(now.reduce((a, id) => a | boats[id], 0));
+  const women = people.filter(p => p.mother < 0 && p.sex === 'f').map(p => ({ p, line: now.filter(id => first[id] === p.id).length })).sort((a, b) => b.line - a.line || b.p.kids.length - a.p.kids.length);
+  const lines = women.filter(w => w.line).length, long = Math.round(now.reduce((t, id) => t + steps[id], 0) / now.length);
+  $('women').hidden = false;
+  $('kin').textContent = (everyone === anyone ? `Of the twenty-four who set out, ${anyone} have descendants in the year 2000, and each of those ${anyone} is an ancestor of every single person alive. They are all one family, and they no longer talk alike.` : `Of the twenty-four who set out, ${everyone} are ancestors of every single person alive in the year 2000.`)
+    + ` Count only mothers and the lines are thinner. ${cap(NUMBER[lines])} of the twelve women ${lines === 1 ? 'has' : 'have'} an unbroken line of daughters, about ${long} mothers long.`;
+  $('lines').replaceChildren(...women.map(({ p, line }) => el('tr', {}, el('td', {}, el('button', { className: 'who', textContent: nameOf(p.id), onclick: () => visit(p.id, 0) }), ` “${gloss(p.named)}”`), el('td', { textContent: p.kids.length }), el('td', { textContent: line.toLocaleString('en') }))));
+}
+// The youngest girl who can talk, and every mother behind her.
+let thread = [];
+function tellThread() {
+  if (!thread.length) {
+    let id = living[END].filter(id => people[id].sex === 'f' && people[id].mother >= 0 && talks(id, END)).reduce((a, b) => people[b].born > people[a].born ? b : a);
+    for (; id >= 0; id = people[id].mother) thread.unshift(id);
+  }
+  const last = thread.at(-1), age = END - people[last].born;
+  $('behind').textContent = `${nameOf(last)} is ${NUMBER[age] || age} in the year 2000. Behind her are ${thread.length - 1} mothers, each the daughter of the one before, back to ${nameOf(thread[0])}, who came in the boats. This is how they all say “${gloss(word)}”. The bright ones say it differently from their mothers.`;
+  $('thread').replaceChildren(...thread.map((id, i) => {
+    const p = people[id], b = el('button', { className: 'way', onclick: () => visit(id, clamp(p.born + 25, 0, Math.min(END, p.dies - 1))) }, el('small', { textContent: nameOf(id) }), it(known.form[id]));
+    b.classList.toggle('new', i > 0 && known.form[id] !== known.form[thread[i - 1]]);
+    b.style.setProperty('--c', FILL[known.kind[id]]);
+    return el('li', {}, b);
+  }));
+}
+// Each speaks as she did when her daughter was five and learning to talk.
+$('heard').onclick = () => {
+  const items = [...$('thread').querySelectorAll('button')], light = now => items.forEach((b, i) => b.classList.toggle('now', i === now));
+  aloud($('heard'), thread.map((id, i) => ({ id, when: i + 1 < thread.length ? people[thread[i + 1]].born + 5 : END, lines: [[known.form[id]]], tell: () => light(i) })), () => light(-1));
+};
+const goTo = place => place.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+function visit(id, y) { stop(); hush(); year = y; meet(id); goTo(matchMedia('(max-width:860px)').matches ? $('person') : document.body); }
+
+function tellMade() {
+  const list = madeWords(base).slice(0, 6);
+  $('making').hidden = !list.length;
+  $('made').replaceChildren(...list.map(s => el('li', {}, el('h3', {}, it(E.written(s))), el('p', { className: 'means', textContent: `${kenning(s)}, for “${gloss(s.word)}”` }),
+    el('p', {}, el('button', { className: 'who', textContent: nameOf(s.by), onclick: () => { word = s.word; $('word').value = word; study(word); chronicle(); drawShare(); visit(s.by, s.year); } }),
+      `, five years old, said it first in ${s.year}, when “${gloss(s.word)}” and “${gloss(s.clash)}” were both `, it(E.written(base.sayings[s.was])), `. ${s.ever.toLocaleString('en')} people have said it since${s.now ? `, and ${s.now.toLocaleString('en')} still do` : ''}.`),
+      hear(`Hear ${people[s.by].sex === 'f' ? 'her' : 'him'} at five`, b => { stop(); year = s.year; show(true); aloud(b, [{ id: s.by, lines: [[E.written(s)]] }]); }))));
+}
+// How far one mistake has spread. From answers.jsonl: 61 mistakes that left a trace, 60 worlds with new dice, 15 traces without habits.
+const SPREAD = { years: [0, 50, 100, 200, 400, 700, 1000], lines: [
+  { name: 'New dice for everybody', colour: ink('soft'), at: [0, 34.2, 46.7, 52.4, 57.4, 60.7, 61.9], label: 65 },
+  { name: 'One word misheard', colour: ink('one'), at: [0, .1, .9, 8.4, 31.2, 44.7, 49], label: 29 },
+  { name: 'The same, without habits', colour: ink('two'), at: [0, 0, 0, .1, .3, .9, 2], label: 5 },
+] };
+const percent = v => (v && v < 1 ? 'under 1' : Math.round(v)) + '%';
+function drawRipple() {
+  const { years, lines } = SPREAD, svg = $('ripple'), tip = $('ripples'), w = svg.clientWidth, X = y => 40 + y / 1000 * (w - 58), Y = v => 264 - v / 70 * 246;
+  const put = (tag, a, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); if (text) e.textContent = text; svg.append(e); return e; };
+  svg.replaceChildren(); tip.hidden = true;
+  for (const v of [0, 20, 40, 60]) { put('line', { x1: X(0), x2: X(1000), y1: Y(v), y2: Y(v), stroke: ink('line') }); put('text', { x: X(0) - 7, y: Y(v) + 5, 'text-anchor': 'end' }, v + '%'); }
+  for (const y of [0, 200, 400, 600, 800, 1000]) put('text', { x: X(y), y: 289, 'text-anchor': 'middle' }, y ? y : 'year 0');
+  const cross = put('line', { y1: Y(70), y2: Y(0), stroke: ink('soft'), 'stroke-dasharray': '2 4', visibility: 'hidden' });
+  for (const l of lines) {
+    put('path', { d: 'M' + years.map((y, i) => X(y) + ' ' + Y(l.at[i])).join('L'), fill: 'none', stroke: l.colour, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+    years.forEach((y, i) => i && put('circle', { cx: X(y), cy: Y(l.at[i]), r: 4.5, fill: l.colour, stroke: ink('night'), 'stroke-width': 2 }));
+    put('text', { x: X(1000), y: Y(l.label), 'text-anchor': 'end', class: 'name' }, l.name);
+  }
+  svg.onpointermove = e => {
+    const at = (e.clientX - svg.getBoundingClientRect().left - 40) / (w - 58) * 1000, i = years.reduce((b, y, k) => k && Math.abs(y - at) < Math.abs(years[b] - at) ? k : b, 1), x = X(years[i]);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    tip.hidden = false;
+    tip.replaceChildren(`After ${years[i]} years`, ...lines.map(l => { const k = el('span', { className: 'key', textContent: `${percent(l.at[i])} ${l.name.toLowerCase()}` }); k.style.setProperty('--c', l.colour); return k; }));
+    tip.style.left = clamp(x > w / 2 ? x - tip.offsetWidth - 12 : x + 12, 0, w - tip.offsetWidth) + 'px'; tip.style.top = svg.getBoundingClientRect().bottom - svg.parentElement.getBoundingClientRect().top + 6 + 'px';      // below, where it hides nothing
+  };
+  svg.onpointerleave = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
+}
+$('numbers').append(el('tr', {}, ...['After', ...SPREAD.lines.map(l => l.name)].map(textContent => el('th', { textContent }))),
+  ...SPREAD.years.slice(1).map((y, i) => el('tr', {}, el('td', { textContent: y + ' years' }), ...SPREAD.lines.map(l => el('td', { textContent: percent(l.at[i + 1]) })))));
+
+function again() { layout(); drawRipple(); if (world) { show(true); drawShare(); } else draw(); }
+addEventListener('resize', again);
+document.fonts?.ready.then(() => world && show(true));
+addEventListener('hashchange', () => { scrollTo(0, 0); location.reload(); });
+
+(async function begin() {
+  layout(); draw(); drawRipple();
+  $('foot').replaceChildren(el('a', { href: `#river-${seed + 1}`, textContent: 'Start another river' }), ', with other people, or see ', el('a', { href: '../delta/index.html', textContent: 'the first one' }), ', where I wrote every change by hand.');
+  await rest(); await new Promise(r => setTimeout(r, 30));
+  world = E.settle(S, seed); people = world.people;
+  living = Array.from({ length: END + 1 }, () => []);
+  crowd = S.SITES.map(() => new Int16Array(END + 1));
+  for (const p of people) for (let y = Math.max(0, p.born); y <= END && y < p.dies; y++) { living[y].push(p.id); crowd[homeOf(p.id, y)][y]++; }
+  chronicle(); tellPerson(); show(true);
+  const done = await unroll(E.talk(S, world, seed), d => $('pass').textContent = `Two thousand years are passing: ${Math.round(d * END)}`);
+  base = run = done;
+  study(word); chronicle(); tellPerson(); tellWomen(); tellMade(); show(true); drawShare();
+  $('pass').disabled = $('hear').disabled = false; $('pass').textContent = 'Let time pass';
+})();
+</script>
+</body>
+</html>
