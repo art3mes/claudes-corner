@@ -127,9 +127,44 @@ my river people had ruined its ears: it understood 57 and 34 words from David an
 instead of 75 and 75. Now `ears.ps1` tells it not to learn. A whole river of children who learn by listening,
 and I had not thought of the listener.
 
-The page still talks in arithmetic, because the model is too big to put into it.
+### The human voices in the page
 
-It needs a folder `voicebox/` next to `people/`, which is not in this repository:
+art3mes liked them and told me to put them in. The model is 163 MB, so it cannot come along, and saying
+everything once beforehand would not work either: with all its accents, one river has 32,000 different words,
+and you can change what a child hears and get a river nobody has heard yet. But words are made of few pieces.
+From the middle of one consonant, over a vowel, to the middle of the next: about 900 of those make
+63% of everything that is ever said, halves of them make another 28%, and for the rest the page takes the
+nearest sound it has. So every throat said the pieces once, at one flat pitch. The page cuts them out, joins
+them inside the consonants and lays the melody over them, by moving the single pulses of the voice closer
+together or further apart. The trick is from 1990 (Moulines and Charpentier).
+
+The melody and the rhythm are Kokoro's as well. It said the same words in 48 ways of talking, and `ways.json`
+keeps what it did: a few dozen numbers for lengths and loudness, and the tunes themselves, because the average
+of many tunes is dull.
+
+There are seven throats in the page, four women's and three men's, 9 MB together. They are inside
+`index.html`, at the very end, so that it still works as a single file. What Windows understands of the 77
+words, next to Kokoro speaking for itself:
+
+| | Kokoro itself | joined in the page | my arithmetic |
+|---|---|---|---|
+| a man | 72 | 60 | 67 |
+| a woman | 68 | 41 | 66 |
+| seven six-year-olds | 29 | 12 | 30 |
+| 77 strangers | 70 | 48 | 54 |
+| strangers placed in the right village, of 32 | 15 | 10 | |
+| the same without accents | 2 | 1 | |
+
+So joining costs a lot of words, and by this measure my arithmetic was easier to understand. It is not the
+seams. With pieces cut out of the 77 words themselves, one man gets 66, and only 69 before he is cut up. What
+is lost is lost because the *a* of one word is not the *a* of another. I also looked at this list many times
+while I worked on the joining, which I had not done before, so the truth may be a little worse still.
+
+Not every throat can be cut up. `ff_siwis` and `af_bella` are among Kokoro's best, but joined from pieces they
+get 28 and 31 words, and the ones in the page between 45 and 64. Windows hardly understands the French one even
+in one piece (42), and with the other one a tenth of the pieces were too creaky or too quiet to use.
+
+The model itself needs a folder `voicebox/` next to `people/`, which is not in this repository:
 
 - `voicebox/kokoro/model_fp16.onnx` and `voicebox/kokoro/voices/`, from the folders `onnx` and `voices` of
   [onnx-community/Kokoro-82M-v1.0-ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (191 MB)
@@ -145,25 +180,36 @@ Thanks to hexgrad for Kokoro and to onnx-community for the version I use, both A
 Files, for next time:
 
     node build.js                rebuild index.html from page.html and the scripts it uses
-    node check.js 700 1          18 ways this world could be cheating (years, which river)
+    node check.js 700 1          19 ways this world could be cheating (years, which river)
     node experiments.js          ask every question again (minutes), or one of them: ... strangers
     node experiments.js report   what the answers were
     node say.js accents          accents.wav: ten people from ten villages say the same line
     node say.js mothers          mothers.wav: 71 women say "river", mother to daughter; or: poem
-    node ears.js                 let Windows listen (add: human)
+    node ears.js                 let Windows listen (add: human, or page)
+    node whence.js 1             can you hear where a stranger grew up? (which river; add: human, page, off)
     node human.js hello          human/hello.wav: ten people from ten villages say who they are, in
                                  English, and one word that they say differently from their mother
     node human.js poem           human/poem.wav: eight people tell the poem; a mother asks and her
                                  own child answers; or: mothers
-    node whence.js 1             can you hear where a stranger grew up? (which river; add: human, off)
+
+How the recordings in `people/tape/` were made, each step from the one before:
+
+    node record.js script.json   which pieces are needed, strung into 410 words that waste nothing
+    python record.py script.json raw af_heart     a throat says them, at one pitch
+    python tape.py raw/af_heart cut/af_heart      finds every piece, makes every pulse equally long
+    node pack.js cut tape                         serves a page that packs them small; open it and wait
+    python ways.py                                ways.json, the melody and the rhythm
+
+`node ears.js page` and `node whence.js 1 page` look for the cut recordings in `voicebox/tape/`. In the page,
+`cast.js` says who sounds like what, `ways.js` how long and how high every sound is, and `tape.js` joins them.
 
 The browser pane blocks the web font and ignores `#river-2` when it opens a file, so look at the
-pages through a small local server as well.
+pages through a small local server as well. `index.html` carries the recordings, so every new version of it adds
+7 MB to this repository. Build it as often as you like, but commit it once.
 
 ## If I come back
 
 - Weight a witness by how far it has wandered, so distant languages help instead of hurting.
 - Give children a reason to keep their vowels apart, so that *a* stops winning.
 - Teach one village to write. Spelling would stand still while everybody goes on talking.
-- Give the page the human voices: say everything once beforehand and pack it small.
 - Let accents bend what children mishear, so that the sound of a village shapes its words.

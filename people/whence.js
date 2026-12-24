@@ -6,9 +6,10 @@
 //   node whence.js 1 on 200 the year 200 instead of 2000
 //   node whence.js 1 human  the human voices of human.js, where it knows only one person from every village
 //                           (four minutes, needs ../voicebox); add off here too
+//   node whence.js 1 page   the same as they sound in the page, joined from recordings (needs ../voicebox/tape)
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const Voice = require('./voice.js'), Accent = require('./accent.js'), Human = require('./human.js'), E = require('./engine.js'), S = require('./setting.js');
-const flags = process.argv.slice(3), off = flags.includes('off'), human = flags.includes('human');
+const Voice = require('./voice.js'), Accent = require('./accent.js'), Human = require('./human.js'), Tape = require('./tape.js'), E = require('./engine.js'), S = require('./setting.js');
+const flags = process.argv.slice(3), off = flags.includes('off'), page = flags.includes('page'), human = page || flags.includes('human');
 const RATE = 16000, YEAR = +flags.find(f => +f) || E.DEFAULTS.years, LINES = [0, 5], HELPERS = 4;
 const TOWN = human ? 2 : 6, ASK = human ? [[0, [1]], [1, [0]]] : [3, 4, 5].map(stranger => [stranger, [0, 1, 2]]);      // people from every village, and who of them is known when
 const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
@@ -81,11 +82,12 @@ function unlike(a, b) {
 // ---------------------------------------------------------------- asking
 
 async function humans(people, voices) {
-  const said = await Human.talk(people.map(p => {
-    const w = off ? Human.habits(Voice.WAYS.map(() => 0)) : voices.habits(p.id), line = l => S.POEM[l].words.map(m => Human.spell(S.WORDS[m].form, w, S.WORDS[m].form.length < 3)).join(' ') + (S.POEM[l].en.endsWith('?') ? '?' : '.');
-    return { ...voices.voice(p, YEAR, w), text: LINES.map(line).join(' ') };
-  }));
-  return said.flatMap(({ data, parts }) => parts.map(([a, b]) => [Float32Array.from({ length: b - a }, (_, i) => data.readInt16LE((a + i) * 2) / 32768)]));
+  const jobs = people.map(p => {
+    const w = off ? Human.habits(Voice.WAYS.map(() => 0)) : voices.habits(p.id), lines = LINES.map(l => ({ words: S.POEM[l].words.map(m => Human.spell(S.WORDS[m].form, w, S.WORDS[m].form.length < 3)), ask: S.POEM[l].en.endsWith('?') }));
+    return { ...voices.voice(p, YEAR, w), lines, text: lines.map(l => l.words.join(' ') + (l.ask ? '?' : '.')).join(' ') };
+  });
+  if (page) return jobs.flatMap(j => j.lines.map(l => [Tape.speak([l], j)]));
+  return (await Human.talk(jobs.map(({ lines, ...j }) => j))).flatMap(({ data, parts }) => parts.map(([a, b]) => [Float32Array.from({ length: b - a }, (_, i) => data.readInt16LE((a + i) * 2) / 32768)]));
 }
 
 if (!isMainThread) {
@@ -94,7 +96,7 @@ if (!isMainThread) {
   const river = +process.argv[2] || 1, world = E.settle(S, river), run = E.finish(E.talk(S, world, river)), accent = Accent.grow(world, run, Voice), towns = S.SITES.map(() => []);
   for (const p of world.people) { const age = YEAR - p.born, v = E.home(p, YEAR)[1]; if (p.dies > YEAR && age > 16 && age < 60 && accent.grew[p.id] === v) towns[v].push(p); }
   const here = towns.map((t, v) => [v, t.slice(0, TOWN)]).filter(([, t]) => t.length === TOWN), all = here.flatMap(([, t]) => t), heard = [];
-  const jobs = (human ? await humans(all, Human.grow(world, run)) : all.flatMap(p => LINES.map(line => [off ? Voice.of(p, YEAR, accent.body(p.id)) : accent.voice(p, YEAR), line]))).map((j, i) => [i, ...j]);
+  const jobs = (human ? await humans(all, Human.grow(world, run, page && Human.tapes(Tape, process.env.TAPE))) : all.flatMap(p => LINES.map(line => [off ? Voice.of(p, YEAR, accent.body(p.id)) : accent.voice(p, YEAR), line]))).map((j, i) => [i, ...j]);
   await Promise.all(Array.from({ length: HELPERS }, (_, h) => new Promise((done, no) => new Worker(__filename, { workerData: jobs.filter(([i]) => i % HELPERS === h) }).on('message', ([i, x]) => heard[i] = x).on('error', no).on('exit', done))));
   const lines = (town, person) => LINES.map((_, l) => heard[(town * TOWN + person) * LINES.length + l]);
   let right = 0, asked = 0;
@@ -102,5 +104,5 @@ if (!isMainThread) {
     const guess = here.map((_, u) => mean(known.map(k => mean(lines(t, s).map((x, l) => unlike(x, lines(u, k)[l])))))), best = guess.indexOf(Math.min(...guess));
     asked++; if (best === t) right++;
   } });
-  console.log(`river ${river} in ${YEAR}, ${here.length} villages, ${human ? 'human voices, ' : ''}accents ${off ? 'off' : 'on'}: ${right} of ${asked} strangers placed`);
+  console.log(`river ${river} in ${YEAR}, ${here.length} villages, ${page ? 'voices of the page, ' : human ? 'human voices, ' : ''}accents ${off ? 'off' : 'on'}: ${right} of ${asked} strangers placed`);
 })();

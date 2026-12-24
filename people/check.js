@@ -210,5 +210,23 @@ check('the human voices know every sound that anyone alive can say, in both lang
   return alive.length;
 });
 
+check('the recordings in the page can be joined into nearly every word: vowels in hundred that have a piece of their own, or two halves', () => {
+  const fs = require('fs'), path = require('path'), Tape = require('./tape.js'), folder = path.join(__dirname, 'tape'), throats = {}, isVowel = s => 'aeiouøyəɑæɔɛɪʊɯAO'.includes(s[0]);
+  for (const f of fs.readdirSync(folder)) new Function('Tape', fs.readFileSync(path.join(folder, f), 'utf8'))({ add: (name, tape) => throats[name] = tape });
+  const need = new Map(), joints = new Map(), count = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+  for (const p of people) if (p.dies - p.born > 6 && p.born + 5 < YEARS && p.id % 5 === 0) S.WORDS.forEach((_, m) => {
+    const w = ['#', ...Tape.split(human.spelt(p, m)).map(x => x.s), '#'];
+    for (let i = 1; i < w.length; i++) if (isVowel(w[i])) { if (!isVowel(w[i - 1]) && !isVowel(w[i + 1])) count(need, w.slice(i - 1, i + 2).join(' ')); } else if (!isVowel(w[i - 1])) count(joints, w[i - 1] + ' ' + w[i]);
+  });
+  const share = (map, good) => { let some = 0, all = 0; for (const [key, n] of map) { all += n; if (good(key)) some += n; } return some / all; }, out = [];
+  for (const [name, { pieces, links }] of Object.entries(throats)) {
+    const from = new Set(), into = new Set(); for (const k of Object.keys(pieces)) { const [l, v, r] = k.split(' '); from.add(l + ' ' + v); into.add(v + ' ' + r); }
+    const whole = share(need, k => pieces[k]), made = share(need, k => { const [l, v, r] = k.split(' '); return pieces[k] || from.has(l + ' ' + v) && into.has(v + ' ' + r); }), linked = share(joints, k => links[k]);
+    assert(whole > .5 && made > .85 && linked > .9, `${name}: ${[whole, made, linked].map(x => x.toFixed(2))}`); out.push(`${name} ${(100 * whole).toFixed(0)}, ${(100 * made).toFixed(0)}`);
+  }
+  assert(out.length, 'there are no recordings in tape/');
+  return out.join('; ');
+});
+
 console.log(failed ? `\n${failed} failed` : `\nyear ${YEARS}: ${people.length.toLocaleString('en')} people, all accounted for`);
 process.exit(failed ? 1 : 0);

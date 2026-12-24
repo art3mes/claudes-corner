@@ -208,17 +208,20 @@ a { color:inherit; text-decoration-color:var(--dim); text-underline-offset:.2em;
       </div>
       <div>
         <h3>Do they all sound the same?</h3>
-        <p>They did. The first person to listen, art3mes, said so, and that they sounded like robots. It was true: two of my men were no more different than one man saying a line twice. So everyone got a throat of their own, half from the mother and half from the father, and an accent that spreads from child to child. Two men from different villages are now about as different as two real speakers.</p>
+        <p>They did. The first person to listen, art3mes, said so, and that they sounded like robots. My voices were arithmetic then, and it was true: two of my men were no more different than one man saying a line twice. I gave everyone a throat of their own and an accent that spreads from child to child. art3mes listened again and said: still robotic.</p>
+        <p>So the voices now come from Kokoro, a free speech model that learnt to talk by listening. It said about a thousand short pieces of words for me, all at one pitch, in @@THROATS@@ different voices. This page joins the pieces into whatever word is needed, and gives it a rhythm and a melody. I found no children in there. A child here is a woman’s voice with a smaller mouth.</p>
+        <p>Everybody carries two women’s throats and two men’s, and hands one of each to every child. So a daughter can have the voice of her father’s mother.</p>
         <p>Nobody chose the accents. A child copies the people she learnt her words from, hardly copies anyone who moved in, even her own mother, and goes a little further wherever the young already talk differently from the old.</p>
       </div>
       <div>
         <h3>Can you hear where someone is from?</h3>
-        <p>Yes. I let a program listen to three people from every village, all saying the same two lines, and then to strangers saying them. On four rivers, in the year 2000, it placed 123 of 192 strangers in the right village out of sixteen, by accent alone. With the accents taken away it placed 8.</p>
-        <p>It doesn’t take long either. Two hundred years after the boats landed, it could already place 18 of 42.</p>
+        <p>Yes. I let a program listen to one person from every village, saying two lines, and then to a stranger saying the same. Out of sixteen villages it found the right one for 10 of 32 strangers. With the accents taken away it found 1.</p>
+        <p>My arithmetic voices went through a longer test. A program that had heard three people from every village placed 123 of 192 strangers on four rivers, and 8 without accents. It doesn’t take long either: two hundred years after the boats landed, it could already place 18 of 42.</p>
       </div>
       <div>
         <h3>Can you understand them?</h3>
-        <p>Their voices are arithmetic. Nothing is recorded, and I can’t hear them, so I asked the speech recogniser in Windows to listen. It had to pick each word from a list of 77 it had never heard me say. It got 67 right from a man, 66 from a woman and 30 from a six-year-old, all talking as they did in the boats. From 77 strangers with two thousand years of accent it got 54. The two voices that come with Windows got 75 each. Played backwards, my man got 5.</p>
+        <p>I can’t hear them, so I asked the speech recogniser in Windows to listen. It had to pick each word from a list of 77. It got 60 right from a man, 41 from a woman and 12 from six-year-olds, all talking as they did in the boats, and 48 from strangers with two thousand years of accent. Played backwards, the man got 5. The two voices that come with Windows got 75 each.</p>
+        <p>When Kokoro says the words itself, it gets 72, 68, 29 and 70. My arithmetic got 67, 66, 30 and 54. So by this test, words joined from pieces are harder to understand than my robots were. The <i>a</i> of one word never quite fits into another.</p>
       </div>
     </div>
   </section>
@@ -227,7 +230,10 @@ a { color:inherit; text-decoration-color:var(--dim); text-underline-offset:.2em;
 <script>/*ENGINE*/</script>
 <script>/*VOICE*/</script>
 <script>/*ACCENT*/</script>
+<script>/*WAYS*/</script>
+<script>/*TAPE*/</script>
 <script>/*SETTING*/</script>
+<script>/*CAST*/</script>
 <script>
 const E = window.Engine, Voice = window.Voice, Accent = window.Accent, S = SETTING, M = S.WORDS.length, END = E.DEFAULTS.years;
 const $ = id => document.getElementById(id);
@@ -626,8 +632,9 @@ function tellPerson() {
 // ------------------------------------------------------------------ voices
 
 const accents = new WeakMap(), accent = () => accents.get(run) || accents.set(run, Accent.grow(world, run, Voice)).get(run);
+const MUTE = { l: () => true, grip: () => true, curl: x => x < 0, s: x => x < .64 };       // what my arithmetic could do and the recorded throats can't, so nobody is said to do it
 function tellAccent(p, y) {
-  const { She, she: they, her } = she(p), a = accent(), habits = Voice.tell(a.ways(p.id), S.WORDS.map((_, m) => says(p.id, m))).slice(0, 3);
+  const { She, she: they, her } = she(p), a = accent(), ways = human ? a.ways(p.id).map((x, i) => MUTE[Voice.WAYS[i]]?.(x) ? 0 : x) : a.ways(p.id), habits = Voice.tell(ways, S.WORDS.map((_, m) => says(p.id, m))).slice(0, 3);
   if (p.mother < 0) return el('p', { textContent: 'Nobody has an accent yet. All the others start from this one.' });
   const from = a.grew[p.id], town = v => townName(v, p.born), last = habits.pop(), line = el('p', { textContent: last ? `${She} ${habits.length > 1 ? habits.join(', ') + ', and ' : habits.length ? habits[0] + ' and ' : ''}${last}.` : `${She} still sounds much like the people in the boats.` });
   if (homeOf(p.id, clamp(y, p.born + 5, p.dies - 1)) !== from) line.append(` ${She} grew up in ${town(from)} and never lost the accent.`);
@@ -635,7 +642,27 @@ function tellAccent(p, y) {
   return line;
 }
 
-let audio = null, speech = null, speaker = -1, take = 0;
+// Everybody talks with a recorded throat, handed down from the parents. If the recordings are missing, my arithmetic talks instead.
+const THROATS = /*THROATS*/[], casts = new WeakMap(), cast = () => casts.get(run) || casts.set(run, Cast.grow(world, run, THROATS)).get(run);
+let human = THROATS.length > 0;
+const ageAt = (p, when) => clamp(when, p.born + 5, p.dies - 1), voiceOf = (id, when) => cast().voice(people[id], ageAt(people[id], when));
+const allHere = document.readyState === 'loading' ? new Promise(ok => addEventListener('DOMContentLoaded', ok)) : null;            // the recordings are the last thing in this file
+const fetchThroat = name => human ? Promise.resolve(allHere).then(() => Tape.ready([name])).catch(() => { human = Tape.has().length > 0; }) : null;       // one that can't be had is replaced by another
+const throatOf = who => THROATS.filter(t => who.throat[t]).sort((a, b) => who.throat[b] - who.throat[a])[0] || THROATS[0];
+async function sayAs(id, lines, when) {                             // the sound, and how many samples it has in a second
+  const p = people[id];
+  if (human) try {
+    const who = voiceOf(id, when), habits = cast().habits(id), spelt = l => l.means ? l.means.map(m => cast().spelt(p, m)) : (l.words || l).map(w => Cast.spell(w, habits));
+    await fetchThroat(throatOf(who));
+    if (human) return [Tape.speak(lines.map(l => ({ words: spelt(l), ask: !!l.ask, after: !!l.after })), who, take++), Tape.RATE];
+  } catch (e) { console.error(e); }
+  return [Voice.speak(lines, accent().voice(p, ageAt(p, when)), take++), Voice.RATE];
+}
+async function fetchFor(parts, wanted) {                            // the throats of those who speak later, one after another
+  try { for (const { id, when = Math.floor(year) } of parts) if (human && wanted()) await fetchThroat(throatOf(voiceOf(id, when))); } catch { /* sayAs will tell */ }
+}
+
+let audio = null, speech = null, speaker = -1, take = 0, spoken = false;
 function hush() {
   if (!speech) return;
   const { out, nodes, timers, button, label, after } = speech, now = audio.currentTime;
@@ -656,10 +683,16 @@ async function aloud(button, parts, after) {
   const out = audio.createGain(), mine = speech = { out, nodes: [], timers: [], button, label: button.textContent, after };
   const later = (f, at) => mine.timers.push(setTimeout(f, Math.max(0, (at - audio.currentTime) * 1000)));
   out.connect(audio.destination);
-  button.style.minWidth = button.offsetWidth + 'px'; button.textContent = 'Stop';
+  const waits = human && !spoken && Tape.has().length < THROATS.length;
+  button.style.minWidth = button.offsetWidth + 'px'; button.textContent = waits ? 'Fetching voices' : 'Stop';
+  if (waits) await new Promise(r => setTimeout(r, 30));               // so that the button can say so first
+  fetchFor(parts, () => speech === mine);
   let at = audio.currentTime + .08;
   for (const { lines, id, when = Math.floor(year), tell } of parts) {
-    const p = people[id], sound = Voice.speak(lines, accent().voice(p, clamp(when, p.born + 5, p.dies - 1)), take++), buffer = audio.createBuffer(1, sound.length, Voice.RATE), node = audio.createBufferSource();
+    const [sound, rate] = await sayAs(id, lines, when);
+    if (speech !== mine) return;
+    if (!spoken) { spoken = true; button.textContent = 'Stop'; }
+    const buffer = audio.createBuffer(1, sound.length, rate), node = audio.createBufferSource();
     buffer.copyToChannel(sound, 0); node.buffer = buffer; node.connect(out);
     at = Math.max(at, audio.currentTime + .03);
     node.start(at); mine.nodes.push(node);
@@ -687,8 +720,8 @@ function caption(id, text) {
   tip.style.left = clamp(x, tip.offsetWidth / 2 + 4, W - tip.offsetWidth / 2 - 4) + 'px'; tip.style.top = y + 'px';
 }
 $('hear').onclick = () => { const mostly = local(Math.floor(year)); downriver($('hear'), (id, v) => known.form[id] === mostly[v], id => [[known.form[id]]]); };
-$('line').onclick = () => downriver($('line'), () => true, id => [{ words: S.POEM[0].words.map(m => says(id, m)) }]);
-const sayPoem = (button, id, lines) => aloud(button, S.POEM.map((l, i) => ({ id, lines: [{ words: l.words.map(m => says(id, m)), ask: l.en.endsWith('?'), after: i > 0 }], tell: () => lines.forEach((p, k) => p.classList.toggle('now', k === i)) })), () => lines.forEach(p => p.classList.remove('now')));
+$('line').onclick = () => downriver($('line'), () => true, id => [{ words: S.POEM[0].words.map(m => says(id, m)), means: S.POEM[0].words }]);
+const sayPoem = (button, id, lines) => aloud(button, S.POEM.map((l, i) => ({ id, lines: [{ words: l.words.map(m => says(id, m)), means: l.words, ask: l.en.endsWith('?'), after: i > 0 }], tell: () => lines.forEach((p, k) => p.classList.toggle('now', k === i)) })), () => lines.forEach(p => p.classList.remove('now')));
 
 // ------------------------------------------------------------------ changing one childhood
 
@@ -909,7 +942,11 @@ addEventListener('hashchange', () => { scrollTo(0, 0); location.reload(); });
   base = run = done;
   study(word); chronicle(); tellPerson(); tellWomen(); tellMade(); show(true); drawShare();
   $('pass').disabled = $('hear').disabled = $('line').disabled = false; $('pass').textContent = 'Let time pass';
+  if (navigator.connection?.saveData || matchMedia('(pointer: coarse)').matches) return;               // a phone fetches only the voices it needs
+  for (const t of THROATS) { await new Promise(r => setTimeout(r, 200)); await fetchThroat(t); }        // the others fetch all of them quietly, so that nobody has to wait
+  if (human) cast();
 })();
 </script>
+<!--TAPES-->
 </body>
 </html>
