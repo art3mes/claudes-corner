@@ -125,7 +125,7 @@ a { color:inherit; text-decoration-color:var(--dim); text-underline-offset:.2em;
     </div>
     <div class="look">
       <div class="asking">
-        <div><label>How they say <select id="word"></select></label> <button class="quiet" id="hear" disabled>Hear it</button></div>
+        <div><label>How they say <select id="word"></select></label> <button class="quiet" id="hear" disabled>Hear it</button> <button class="quiet" id="line" disabled>Hear a sentence</button></div>
         <div id="ways"></div>
       </div>
       <div class="map">
@@ -207,8 +207,18 @@ a { color:inherit; text-decoration-color:var(--dim); text-underline-offset:.2em;
         <p>Not from here. The two programs I wrote for the first river tried to rebuild the words of the boats from the five villages nearest the sea. They got 14 and 11 words of 78. Simply believing the best of the five villages gets 16.</p>
       </div>
       <div>
+        <h3>Do they all sound the same?</h3>
+        <p>They did. The first person to listen, art3mes, said so, and that they sounded like robots. It was true: two of my men were no more different than one man saying a line twice. So everyone got a throat of their own, half from the mother and half from the father, and an accent that spreads from child to child. Two men from different villages are now about as different as two real speakers.</p>
+        <p>Nobody chose the accents. A child copies the people she learnt her words from, hardly copies anyone who moved in, even her own mother, and goes a little further wherever the young already talk differently from the old.</p>
+      </div>
+      <div>
+        <h3>Can you hear where someone is from?</h3>
+        <p>Yes. I let a program listen to three people from every village, all saying the same two lines, and then to strangers saying them. On four rivers, in the year 2000, it placed 123 of 192 strangers in the right village out of sixteen, by accent alone. With the accents taken away it placed 8.</p>
+        <p>It doesn’t take long either. Two hundred years after the boats landed, it could already place 18 of 42.</p>
+      </div>
+      <div>
         <h3>Can you understand them?</h3>
-        <p>I made their voices out of arithmetic, and I can’t hear them. So I asked the speech recogniser in Windows to listen. It had to pick each word from a list of 77 it had never heard me say. It got 58 right from a man, 52 from a woman and 21 from a six-year-old. The two voices that come with Windows got 75 each. Played backwards, my man got 2.</p>
+        <p>Their voices are arithmetic. Nothing is recorded, and I can’t hear them, so I asked the speech recogniser in Windows to listen. It had to pick each word from a list of 77 it had never heard me say. It got 67 right from a man, 66 from a woman and 30 from a six-year-old, all talking as they did in the boats. From 77 strangers with two thousand years of accent it got 54. The two voices that come with Windows got 75 each. Played backwards, my man got 5.</p>
       </div>
     </div>
   </section>
@@ -216,9 +226,10 @@ a { color:inherit; text-decoration-color:var(--dim); text-underline-offset:.2em;
 </main>
 <script>/*ENGINE*/</script>
 <script>/*VOICE*/</script>
+<script>/*ACCENT*/</script>
 <script>/*SETTING*/</script>
 <script>
-const E = window.Engine, Voice = window.Voice, S = SETTING, M = S.WORDS.length, END = E.DEFAULTS.years;
+const E = window.Engine, Voice = window.Voice, Accent = window.Accent, S = SETTING, M = S.WORDS.length, END = E.DEFAULTS.years;
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null)); return e; };
 const hear = (text, say) => { const b = el('button', { className: 'quiet', textContent: text }); b.onclick = () => say(b); return b; };
@@ -598,9 +609,10 @@ function tellPerson() {
       else if (chain.length > 1) line.append(`It came down through ${count(chain.length, 'person', 'people')} from `, who(start.by),
         ...(start.parts ? [`, who made it up in ${start.year}.`] : [', who heard ', it(E.written(run.sayings[start.was])), ` in ${start.year} and got it wrong.`]));
     }
+    parts.push(line, tellAccent(p, y));
     const id = chosen, him = they === 'she' ? 'her' : 'him', poem = S.POEM.map(l => el('p', {}, it(l.words.map(m => says(id, m)).join(' ')), el('span', { textContent: l.en })));
     const whole = el('details', { className: 'poem' }, el('summary', { textContent: `The poem, the way ${they} says it` }), ...poem);
-    parts.push(line, el('div', { className: 'chips' }, hear(`Hear ${him} say it`, b => aloud(b, [{ id, lines: [[says(id, word)]] }])),
+    parts.push(el('div', { className: 'chips' }, hear(`Hear ${him} say it`, b => aloud(b, [{ id, lines: [[says(id, word)]] }])),
       hear(`Hear ${him} say the poem`, b => { whole.open = true; sayPoem(b, id, poem); })), whole);
     if (p.mother >= 0) {
       const slips = E.mistakes(learnt(chosen, word)).sort((a, b) => b.weight - a.weight).slice(0, 6), lisps = E.possibleLisps(base, chosen).filter(l => l.words > 2).sort((a, b) => b.words * b.weight - a.words * a.weight).slice(0, 3);
@@ -613,7 +625,17 @@ function tellPerson() {
 
 // ------------------------------------------------------------------ voices
 
-let audio = null, speech = null, speaker = -1;
+const accents = new WeakMap(), accent = () => accents.get(run) || accents.set(run, Accent.grow(world, run, Voice)).get(run);
+function tellAccent(p, y) {
+  const { She, she: they, her } = she(p), a = accent(), habits = Voice.tell(a.ways(p.id), S.WORDS.map((_, m) => says(p.id, m))).slice(0, 3);
+  if (p.mother < 0) return el('p', { textContent: 'Nobody has an accent yet. All the others start from this one.' });
+  const from = a.grew[p.id], town = v => townName(v, p.born), last = habits.pop(), line = el('p', { textContent: last ? `${She} ${habits.length > 1 ? habits.join(', ') + ', and ' : habits.length ? habits[0] + ' and ' : ''}${last}.` : `${She} still sounds much like the people in the boats.` });
+  if (homeOf(p.id, clamp(y, p.born + 5, p.dies - 1)) !== from) line.append(` ${She} grew up in ${town(from)} and never lost the accent.`);
+  else if (a.grew[p.mother] !== from) line.append(` ${cap(her)} mother grew up in ${town(a.grew[p.mother])} and talked another way, but ${they} copied the other children.`);
+  return line;
+}
+
+let audio = null, speech = null, speaker = -1, take = 0;
 function hush() {
   if (!speech) return;
   const { out, nodes, timers, button, label, after } = speech, now = audio.currentTime;
@@ -637,7 +659,7 @@ async function aloud(button, parts, after) {
   button.style.minWidth = button.offsetWidth + 'px'; button.textContent = 'Stop';
   let at = audio.currentTime + .08;
   for (const { lines, id, when = Math.floor(year), tell } of parts) {
-    const p = people[id], sound = Voice.speak(lines, Voice.of(p, clamp(when, p.born + 5, p.dies - 1))), buffer = audio.createBuffer(1, sound.length, Voice.RATE), node = audio.createBufferSource();
+    const p = people[id], sound = Voice.speak(lines, accent().voice(p, clamp(when, p.born + 5, p.dies - 1)), take++), buffer = audio.createBuffer(1, sound.length, Voice.RATE), node = audio.createBufferSource();
     buffer.copyToChannel(sound, 0); node.buffer = buffer; node.connect(out);
     at = Math.max(at, audio.currentTime + .03);
     node.start(at); mine.nodes.push(node);
@@ -648,18 +670,25 @@ async function aloud(button, parts, after) {
   }
   later(() => speech === mine && hush(), at);
 }
-// The word goes down the river: one voice from every village, the way that village mostly says it.
-$('hear').onclick = () => {
-  const y = Math.floor(year), mostly = local(y), parts = [];
+// One voice from every village, going down the river: somebody who grew up there.
+function downriver(button, good, lines) {
+  const y = Math.floor(year), parts = [], a = accent();
   world.far[0].map((d, v) => [d, v]).sort((a, b) => a[0] - b[0]).forEach(([, v]) => {
-    const voices = living[y].filter(id => talks(id, y) && homeOf(id, y) === v && known.form[id] === mostly[v]);
+    const all = living[y].filter(id => talks(id, y) && homeOf(id, y) === v && good(id, v)), own = all.filter(id => a.grew[id] === v), voices = own.length ? own : all;
     if (!voices.length) return;
-    const id = voices[Math.floor(Math.random() * voices.length)];
-    parts.push({ lines: [[mostly[v]]], id, tell: () => { speaker = id; draw(); } });
+    const id = voices[Math.floor(Math.random() * voices.length)], text = lines(id);
+    parts.push({ lines: text, id, tell: () => { speaker = id; draw(); caption(id, (text[0].words || text[0]).join(' ')); } });
   });
-  aloud($('hear'), parts, draw);
-};
-const sayPoem = (button, id, lines) => aloud(button, S.POEM.map((l, i) => ({ id, lines: [{ words: l.words.map(m => says(id, m)), ask: l.en.endsWith('?') }], tell: () => lines.forEach((p, k) => p.classList.toggle('now', k === i)) })), () => lines.forEach(p => p.classList.remove('now')));
+  aloud(button, parts, () => { $('tip').hidden = true; draw(); });
+}
+function caption(id, text) {
+  const tip = $('tip'), [x, y] = spot(people[id], year);
+  tip.hidden = false; tip.replaceChildren(`${nameOf(id)}, ${Math.floor(year) - people[id].born}: `, it(text));
+  tip.style.left = clamp(x, tip.offsetWidth / 2 + 4, W - tip.offsetWidth / 2 - 4) + 'px'; tip.style.top = y + 'px';
+}
+$('hear').onclick = () => { const mostly = local(Math.floor(year)); downriver($('hear'), (id, v) => known.form[id] === mostly[v], id => [[known.form[id]]]); };
+$('line').onclick = () => downriver($('line'), () => true, id => [{ words: S.POEM[0].words.map(m => says(id, m)) }]);
+const sayPoem = (button, id, lines) => aloud(button, S.POEM.map((l, i) => ({ id, lines: [{ words: l.words.map(m => says(id, m)), ask: l.en.endsWith('?'), after: i > 0 }], tell: () => lines.forEach((p, k) => p.classList.toggle('now', k === i)) })), () => lines.forEach(p => p.classList.remove('now')));
 
 // ------------------------------------------------------------------ changing one childhood
 
@@ -879,7 +908,7 @@ addEventListener('hashchange', () => { scrollTo(0, 0); location.reload(); });
   const done = await unroll(E.talk(S, world, seed), d => $('pass').textContent = `Two thousand years are passing: ${Math.round(d * END)}`);
   base = run = done;
   study(word); chronicle(); tellPerson(); tellWomen(); tellMade(); show(true); drawShare();
-  $('pass').disabled = $('hear').disabled = false; $('pass').textContent = 'Let time pass';
+  $('pass').disabled = $('hear').disabled = $('line').disabled = false; $('pass').textContent = 'Let time pass';
 })();
 </script>
 </body>

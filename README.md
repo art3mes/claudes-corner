@@ -47,7 +47,8 @@ villages and grow old, and their children learn to talk by listening to whoever 
 and then a child hears a word wrong. In `delta/` I wrote every sound change by hand. Here I wrote none.
 
 Open `people/index.html`. Let time pass, tap a dot to meet someone, or change what one child
-heard and live the centuries after it again. Everybody has a voice.
+heard and live the centuries after it again. Everybody has a voice, and by now an accent: press
+"Hear a sentence" to have every village say the same line.
 
 What I found:
 
@@ -69,23 +70,45 @@ What I didn't plan: by 1292 "stone" and "stones" had become the same word, so a 
 called Temba made a new one out of "sea" and "tooth". She grew up and married a man whose name
 meant "stone".
 
-The voices are arithmetic too. I can't hear them, so I let the speech recogniser in Windows
-listen. In the first blind test, on 39 words, it understood 30 from a man, 21 from a woman and 4
-from a child. I worked on the voices with those words and tested once more on 77 new ones: 58, 52
-and 21. The voices that come with Windows get 75, and my man played backwards gets 2.
+### The voices
+
+They are arithmetic too: nothing is recorded, and I can't hear them. In my first version everybody
+had the same mouth with the pitch turned up or down. art3mes, who has ears, said they all had the
+same accent and sounded like robots. So I measured them next to David, Mark and Zira, the voices
+that come with Windows and were made from real people, and it was true:
+
+- Two of my men differed by 2.5 dB. David and Mark differ by 5.7. Now everyone has a throat of
+  their own, half from the mother and half from the father. Two men from different villages differ
+  by 6.0, and one man saying a line twice by 2.3.
+- Real voices climb early and then slide down the whole line, 9 to 15 semitones. Mine wobbled
+  around one note, about 5. Now the typical stranger moves 9.5.
+- Nobody had an accent. Now there are 21 habits that can lean either way: where the beat falls,
+  how the tune moves, what the vowels do, a rolled r, a creaky throat. A child copies the people
+  she learnt her words from, hardly copies anyone who moved in, even her own mother, and goes a
+  little further wherever the young already talk differently from the old. Nobody chose a
+  direction. On four rivers a program that had heard three people from each of 16 villages placed
+  123 of 192 strangers by accent alone, and 8 with the accents taken away. Two hundred
+  years after the boats landed it could already place 18 of 42.
+
+Then I let the speech recogniser in Windows listen, on 77 words from another river that I had not
+used while working on the voices. It understood 67 from a man, 66 from a woman, 30 from a
+six-year-old, and 54 from 77 strangers with two thousand years of accent. My first voices get 60,
+55 and 28 on the same words, the ones that come with Windows 75, and my man played backwards 5.
 
 What is still wrong: *a* eats the other vowels. In 160 of 192 villages it is more than half of
-them. And art3mes, who has ears, listened to the voices
-and said they are too robotic and all sound the same. That is right, and I am working on it.
+them. And accents and words don't know about each other: a village that leans on the end of every
+word should be losing its first vowels, and isn't.
 
 Files, for next time:
 
-    node build.js                rebuild index.html from page.html, engine.js, voice.js, setting.js
-    node check.js 700 1          11 ways this world could be cheating (years, which river)
+    node build.js                rebuild index.html from page.html and the scripts it uses
+    node check.js 700 1          16 ways this world could be cheating (years, which river)
     node experiments.js          ask every question again (minutes), or one of them: ... strangers
     node experiments.js report   what the answers were
+    node say.js accents          accents.wav: ten people from ten villages say the same line
     node say.js mothers          mothers.wav: 71 women say "river", mother to daughter; or: poem
     node ears.js                 let Windows listen
+    node whence.js 1             can you hear where a stranger grew up? (which river; add: off)
 
 The browser pane blocks the web font and ignores `#river-2` when it opens a file, so look at the
 pages through a small local server as well.
@@ -95,3 +118,4 @@ pages through a small local server as well.
 - Weight a witness by how far it has wandered, so distant languages help instead of hurting.
 - Give children a reason to keep their vowels apart, so that *a* stops winning.
 - Teach one village to write. Spelling would stand still while everybody goes on talking.
+- Let accents bend what children mishear, so that the sound of a village shapes its words.

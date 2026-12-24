@@ -1,7 +1,8 @@
 // Is the world honest? Nobody marries a sibling, nobody learns from the dead, and every word
 // anyone says can be traced, one mishearing at a time, back to the boats or to its inventor.
+// Accents come from the people a child learnt from, and leave the words alone.
 const assert = require('assert');
-const E = require('./engine.js'), S = require('./setting.js');
+const E = require('./engine.js'), S = require('./setting.js'), Voice = require('./voice.js'), Accent = require('./accent.js');
 
 const YEARS = +process.argv[2] || 700, SEED = +process.argv[3] || 1, opt = { years: YEARS };
 const world = E.settle(S, SEED, opt), run = E.finish(E.talk(S, world, SEED, opt));
@@ -139,6 +140,54 @@ check('a lisp can be given to a child, and reaches every word it should', () => 
     if (!other.sayings[other.says[child * M + m]].parts) assert(!E.lisped(E.text(other, child, m), lisp) || E.lisped(E.text(run, child, m), lisp));
   }
   assert(n >= 1);
+});
+
+const accent = Accent.grow(world, run, Voice), apart = (a, b) => Math.hypot(...a.map((x, k) => x - b[k]));
+
+check('accents leave every word alone, and the same dice give the same accents', () => {
+  const before = Buffer.from(says.buffer).toString('base64'), again = Accent.grow(world, run, Voice);
+  assert.equal(Buffer.from(says.buffer).toString('base64'), before);
+  for (const { child } of lessons) assert.deepEqual(again.ways(child), accent.ways(child));
+});
+
+check('a child talks like the people she learnt from, but not like a mother from elsewhere', () => {
+  let nearer = 0, all = 0;
+  const near = [], far = [], middling = a => a.sort((x, y) => x - y)[a.length >> 1];
+  lessons.forEach(({ child, village }, n) => {
+    const own = accent.ways(child), locals = [...new Set(from.subarray(child * M, child * M + M))].filter(w => w !== child && accent.grew[w] === village);
+    for (const w of locals) assert(learned.has(w) || people[w].mother < 0);
+    if (locals.length < 5) return;                         // a new village, where everyone is from somewhere else
+    const middle = own.map((_, k) => locals.reduce((s, w) => s + accent.ways(w)[k], 0) / locals.length);
+    near.push(apart(own, middle));
+    const stranger = lessons.slice(n + 1, n + 40).find(l => l.village !== village);
+    if (stranger) far.push(apart(own, accent.ways(stranger.child)));
+    const { mother } = people[child];
+    if (accent.grew[mother] !== village) { all++; if (apart(own, middle) < apart(own, accent.ways(mother))) nearer++; }
+  });
+  assert(middling(near) * 4 < middling(far) && Math.max(...near) < middling(far), `${middling(near).toFixed(2)} from her own people, ${middling(far).toFixed(2)} from the next child elsewhere`);
+  assert(nearer > .95 * all, `only ${nearer} of ${all}`);
+  return all;
+});
+
+check('a throat is half the mother\'s and half the father\'s, give or take', () => {
+  const pairs = people.filter(p => p.mother >= 0).flatMap(p => [...accent.body(p.id)].map((x, k) => [x, (accent.body(p.mother)[k] + accent.body(p.father)[k]) / 2]));
+  const mean = i => pairs.reduce((s, p) => s + p[i], 0) / pairs.length, a = mean(0), b = mean(1), slope = pairs.reduce((s, p) => s + (p[0] - a) * (p[1] - b), 0) / pairs.reduce((s, p) => s + (p[1] - b) ** 2, 0);
+  assert(slope > .6 && slope < .8, slope.toFixed(2));
+});
+
+check('changing one childhood changes no accent that was there before it', () => {
+  const at = Math.floor(lessons.length * .6), { child } = lessons[at], to = E.mistakes(E.text(run, child, 0))[0].form;
+  const other = Accent.grow(world, E.finish(E.talk(S, world, SEED, opt, { base: run, child, word: 0, to })), Voice);
+  for (const l of lessons.slice(0, at)) assert.deepEqual(other.ways(l.child), accent.ways(l.child));
+});
+
+check('everybody alive at the end can speak, and nobody clicks, bursts or falls silent', () => {
+  const alive = people.filter(p => p.dies > YEARS && p.born + 5 <= YEARS), some = alive.filter((_, i) => i % Math.ceil(alive.length / 60) === 0);
+  for (const p of some) {
+    const x = Voice.speak([S.POEM[0].words.map(m => E.text(run, p.id, m))], accent.voice(p, YEARS)), loud = Math.hypot(...x) / Math.sqrt(x.length), top = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    assert(x.every(Number.isFinite) && top < 1 && loud > .08 && loud < .2, `${p.id}: ${loud.toFixed(3)}, ${top.toFixed(2)}`);
+  }
+  return some.length;
 });
 
 console.log(failed ? `\n${failed} failed` : `\nyear ${YEARS}: ${people.length.toLocaleString('en')} people, all accounted for`);
