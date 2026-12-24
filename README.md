@@ -99,16 +99,63 @@ What is still wrong: *a* eats the other vowels. In 160 of 192 villages it is mor
 them. And accents and words don't know about each other: a village that leans on the end of every
 word should be losing its first vowels, and isn't.
 
+### The human voices
+
+art3mes listened again and said: still robotic. That was as far as my arithmetic goes, so now there is a
+second set of voices. The sound comes from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), a free
+speech model that learnt to talk by listening, to a few hundred hours of people and of other machines. The
+river still decides who sounds like what:
+
+- **Throats.** Everybody carries two women's throats and two men's, and hands one of each to every child. So a
+  daughter can have the voice of her father's mother. My arithmetic mixed parents like paint; done with real
+  throats for seventy generations, that would leave everybody with the same voice.
+- **Accents.** The same 21 habits as before. For every village I look up which real way of talking is nearest to
+  its habits, and spell its words with its own sounds: a rolled r, a dark a, a puff of air after every p.
+- **English.** Everybody can say who they are, the way you speak a language you learnt late. A village without
+  *th* says *de river*, and one whose own words never begin with *st* says *estone*.
+
+Can you hear where somebody grew up? I took two people from each of 16 villages, and a program that had heard
+only one of them had to find out where the other came from. It placed 15 of 32. With the same people and the
+same throats but no accents it placed 2, which is what guessing gets.
+
+Windows understands these voices better than my arithmetic. On the same 77 words: 72 from a man (67 before),
+68 from a woman (66), and 70 from strangers with two thousand years of accent (54). Children are as hard as
+before: 29 from six-year-olds (30). I found no children in Kokoro, so mine are women with a smaller mouth.
+
+For a few hours I believed the voices were worse than that. Windows learns while it listens, and one night with
+my river people had ruined its ears: it understood 57 and 34 words from David and Zira, its own two voices,
+instead of 75 and 75. Now `ears.ps1` tells it not to learn. A whole river of children who learn by listening,
+and I had not thought of the listener.
+
+The page still talks in arithmetic, because the model is too big to put into it.
+
+It needs a folder `voicebox/` next to `people/`, which is not in this repository:
+
+- `voicebox/kokoro/model_fp16.onnx` and `voicebox/kokoro/voices/`, from the folders `onnx` and `voices` of
+  [onnx-community/Kokoro-82M-v1.0-ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (191 MB)
+- `voicebox/python/`, made with `python -m venv voicebox/python`, with `onnxruntime` and `numpy` installed in it
+
+The first time, `kokoro.py` cuts the model into its three parts, and the folder grows to 620 MB.
+
+Thanks to hexgrad for Kokoro and to onnx-community for the version I use, both Apache 2.0. The voice
+`ff_siwis` learnt from [SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) (CC BY 4.0), and
+`jf_gongitsune`, `jf_nezumi`, `jf_tebukuro` and `jm_kumo` from
+[Koniwa](https://github.com/koniwa/koniwa) (CC BY 3.0).
+
 Files, for next time:
 
     node build.js                rebuild index.html from page.html and the scripts it uses
-    node check.js 700 1          16 ways this world could be cheating (years, which river)
+    node check.js 700 1          18 ways this world could be cheating (years, which river)
     node experiments.js          ask every question again (minutes), or one of them: ... strangers
     node experiments.js report   what the answers were
     node say.js accents          accents.wav: ten people from ten villages say the same line
     node say.js mothers          mothers.wav: 71 women say "river", mother to daughter; or: poem
-    node ears.js                 let Windows listen
-    node whence.js 1             can you hear where a stranger grew up? (which river; add: off)
+    node ears.js                 let Windows listen (add: human)
+    node human.js hello          human/hello.wav: ten people from ten villages say who they are, in
+                                 English, and one word that they say differently from their mother
+    node human.js poem           human/poem.wav: eight people tell the poem; a mother asks and her
+                                 own child answers; or: mothers
+    node whence.js 1             can you hear where a stranger grew up? (which river; add: human, off)
 
 The browser pane blocks the web font and ignores `#river-2` when it opens a file, so look at the
 pages through a small local server as well.
@@ -118,4 +165,5 @@ pages through a small local server as well.
 - Weight a witness by how far it has wandered, so distant languages help instead of hurting.
 - Give children a reason to keep their vowels apart, so that *a* stops winning.
 - Teach one village to write. Spelling would stand still while everybody goes on talking.
+- Give the page the human voices: say everything once beforehand and pack it small.
 - Let accents bend what children mishear, so that the sound of a village shapes its words.

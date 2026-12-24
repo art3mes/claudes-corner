@@ -4,9 +4,13 @@
 //   node whence.js 1        the first river (a quarter of a minute)
 //   node whence.js 1 off    the same people with their accents taken away: what guessing gets
 //   node whence.js 1 on 200 the year 200 instead of 2000
+//   node whence.js 1 human  the human voices of human.js, where it knows only one person from every village
+//                           (four minutes, needs ../voicebox); add off here too
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const Voice = require('./voice.js'), Accent = require('./accent.js'), E = require('./engine.js'), S = require('./setting.js');
-const RATE = 16000, YEAR = +process.argv[4] || E.DEFAULTS.years, LINES = [0, 5], KNOWN = 3, STRANGERS = 3, HELPERS = 4;
+const Voice = require('./voice.js'), Accent = require('./accent.js'), Human = require('./human.js'), E = require('./engine.js'), S = require('./setting.js');
+const flags = process.argv.slice(3), off = flags.includes('off'), human = flags.includes('human');
+const RATE = 16000, YEAR = +flags.find(f => +f) || E.DEFAULTS.years, LINES = [0, 5], HELPERS = 4;
+const TOWN = human ? 2 : 6, ASK = human ? [[0, [1]], [1, [0]]] : [3, 4, 5].map(stranger => [stranger, [0, 1, 2]]);      // people from every village, and who of them is known when
 const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
 
 // ---------------------------------------------------------------- hearing
@@ -49,8 +53,8 @@ function melody(x) {
 }
 const SIZE = 512, BANDS = 18, edge = Array.from({ length: BANDS + 2 }, (_, i) => 700 * (10 ** ((100 + i * 2600 / (BANDS + 1)) / 2595) - 1));      // spaced like the ear
 // What is left of a line once you ignore who says it: how the shape of the sound and the melody move.
-function impression(sound) {
-  const x = slower(sound, Voice.RATE, RATE), tune = melody(x), shape = tune.map((_, f) => {
+function impression(sound, rate = Voice.RATE) {
+  const x = slower(sound, rate, RATE), tune = melody(x), shape = tune.map((_, f) => {
     const re = new Float64Array(SIZE), im = new Float64Array(SIZE), at = f * 240 + 40;
     for (let i = 0; i < 320; i++) re[i] = ((x[at + i] || 0) - .95 * (x[at + i - 1] || 0)) * (.5 - .5 * Math.cos(2 * Math.PI * i / 319));
     fft(re, im);
@@ -76,18 +80,27 @@ function unlike(a, b) {
 
 // ---------------------------------------------------------------- asking
 
+async function humans(people, voices) {
+  const said = await Human.talk(people.map(p => {
+    const w = off ? Human.habits(Voice.WAYS.map(() => 0)) : voices.habits(p.id), line = l => S.POEM[l].words.map(m => Human.spell(S.WORDS[m].form, w, S.WORDS[m].form.length < 3)).join(' ') + (S.POEM[l].en.endsWith('?') ? '?' : '.');
+    return { ...voices.voice(p, YEAR, w), text: LINES.map(line).join(' ') };
+  }));
+  return said.flatMap(({ data, parts }) => parts.map(([a, b]) => [Float32Array.from({ length: b - a }, (_, i) => data.readInt16LE((a + i) * 2) / 32768)]));
+}
+
 if (!isMainThread) {
-  for (const [i, who, line] of workerData) parentPort.postMessage([i, impression(Voice.speak([{ words: S.POEM[line].words.map(m => S.WORDS[m].form), ask: S.POEM[line].en.endsWith('?') }], who))]);
+  for (const [i, who, line] of workerData) parentPort.postMessage([i, who instanceof Float32Array ? impression(who, 24000) : impression(Voice.speak([{ words: S.POEM[line].words.map(m => S.WORDS[m].form), ask: S.POEM[line].en.endsWith('?') }], who))]);
 } else (async () => {
-  const river = +process.argv[2] || 1, off = process.argv[3] === 'off', world = E.settle(S, river), accent = Accent.grow(world, E.finish(E.talk(S, world, river)), Voice), towns = S.SITES.map(() => []);
+  const river = +process.argv[2] || 1, world = E.settle(S, river), run = E.finish(E.talk(S, world, river)), accent = Accent.grow(world, run, Voice), towns = S.SITES.map(() => []);
   for (const p of world.people) { const age = YEAR - p.born, v = E.home(p, YEAR)[1]; if (p.dies > YEAR && age > 16 && age < 60 && accent.grew[p.id] === v) towns[v].push(p); }
-  const here = towns.map((t, v) => [v, t.slice(0, KNOWN + STRANGERS)]).filter(([, t]) => t.length === KNOWN + STRANGERS), jobs = here.flatMap(([, t]) => t.flatMap(p => LINES.map(line => [off ? Voice.of(p, YEAR, accent.body(p.id)) : accent.voice(p, YEAR), line]))).map((j, i) => [i, ...j]), heard = [];
+  const here = towns.map((t, v) => [v, t.slice(0, TOWN)]).filter(([, t]) => t.length === TOWN), all = here.flatMap(([, t]) => t), heard = [];
+  const jobs = (human ? await humans(all, Human.grow(world, run)) : all.flatMap(p => LINES.map(line => [off ? Voice.of(p, YEAR, accent.body(p.id)) : accent.voice(p, YEAR), line]))).map((j, i) => [i, ...j]);
   await Promise.all(Array.from({ length: HELPERS }, (_, h) => new Promise((done, no) => new Worker(__filename, { workerData: jobs.filter(([i]) => i % HELPERS === h) }).on('message', ([i, x]) => heard[i] = x).on('error', no).on('exit', done))));
-  const lines = (town, person) => LINES.map((_, l) => heard[(town * (KNOWN + STRANGERS) + person) * LINES.length + l]);
+  const lines = (town, person) => LINES.map((_, l) => heard[(town * TOWN + person) * LINES.length + l]);
   let right = 0, asked = 0;
-  here.forEach((_, t) => { for (let s = KNOWN; s < KNOWN + STRANGERS; s++) {
-    const guess = here.map((_, u) => mean(Array.from({ length: KNOWN }, (_, k) => mean(lines(t, s).map((x, l) => unlike(x, lines(u, k)[l])))))), best = guess.indexOf(Math.min(...guess));
+  here.forEach((_, t) => { for (const [s, known] of ASK) {
+    const guess = here.map((_, u) => mean(known.map(k => mean(lines(t, s).map((x, l) => unlike(x, lines(u, k)[l])))))), best = guess.indexOf(Math.min(...guess));
     asked++; if (best === t) right++;
   } });
-  console.log(`river ${river} in ${YEAR}, ${here.length} villages, accents ${off ? 'off' : 'on'}: ${right} of ${asked} strangers placed`);
+  console.log(`river ${river} in ${YEAR}, ${here.length} villages, ${human ? 'human voices, ' : ''}accents ${off ? 'off' : 'on'}: ${right} of ${asked} strangers placed`);
 })();

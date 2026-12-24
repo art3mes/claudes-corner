@@ -1,2 +1,6 @@
-# made by people/say.js
+# made by people/say.js and people/human.js
 *.wav
+people/human/
+__pycache__/
+# a free speech model and what runs it, see the README
+voicebox/

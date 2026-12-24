@@ -2,7 +2,7 @@
 // anyone says can be traced, one mishearing at a time, back to the boats or to its inventor.
 // Accents come from the people a child learnt from, and leave the words alone.
 const assert = require('assert');
-const E = require('./engine.js'), S = require('./setting.js'), Voice = require('./voice.js'), Accent = require('./accent.js');
+const E = require('./engine.js'), S = require('./setting.js'), Voice = require('./voice.js'), Accent = require('./accent.js'), Human = require('./human.js');
 
 const YEARS = +process.argv[2] || 700, SEED = +process.argv[3] || 1, opt = { years: YEARS };
 const world = E.settle(S, SEED, opt), run = E.finish(E.talk(S, world, SEED, opt));
@@ -188,6 +188,26 @@ check('everybody alive at the end can speak, and nobody clicks, bursts or falls 
     assert(x.every(Number.isFinite) && top < 1 && loud > .08 && loud < .2, `${p.id}: ${loud.toFixed(3)}, ${top.toFixed(2)}`);
   }
   return some.length;
+});
+
+const human = Human.grow(world, run);
+check('of the human throats, half come from the mother and half from the father, but for three in a hundred', () => {
+  let fresh = 0, all = 0;
+  for (const p of people) if (p.mother >= 0) for (const sex of ['f', 'm']) {
+    const [a, b] = human.throats(p.id)[sex], hers = human.throats(p.mother)[sex], his = human.throats(p.father)[sex];
+    all += 2; fresh += Math.min(!hers.includes(a) + !his.includes(b), !hers.includes(b) + !his.includes(a));
+  }
+  assert(fresh > .015 * all && fresh < .04 * all, `${fresh} of ${all}`);
+  const heard = new Set(people.filter(p => p.dies > YEARS).map(p => human.throats(p.id)[p.sex][0]));
+  assert(heard.size > 20, `only ${heard.size} throats left`);
+  return all;
+});
+
+check('the human voices know every sound that anyone alive can say, in both languages', () => {
+  const table = require('fs').readFileSync(require('path').join(__dirname, 'kokoro.py'), 'utf8').match(/_TABLE = '([^']+)'/)[1].replace('\\u0303', '\u0303'), known = new Set([' ', ...table.split(' ').map(t => t.replace(/^\d+/, ''))]);
+  const alive = people.filter(p => p.dies > YEARS && p.born + 5 <= YEARS);
+  for (const p of alive) for (const c of human.line(p, S.WORDS.map((_, m) => m)) + human.english(p, Human.ENGLISH)) assert(known.has(c), `${p.id}: ${c}`);
+  return alive.length;
 });
 
 console.log(failed ? `\n${failed} failed` : `\nyear ${YEARS}: ${people.length.toLocaleString('en')} people, all accounted for`);

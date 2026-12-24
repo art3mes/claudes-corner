@@ -30,6 +30,7 @@ public static class Ear {
       var any = new SrgsOneOf();
       foreach (var line in lines) { var p = line.Split('\t'); for (int i = 1; i < p.Length; i++) { var t = new SrgsToken(p[0]); t.Pronunciation = p[i]; t.Display = p[0]; var it = new SrgsItem(); it.Add(t); any.Add(it); } }
       var rule = new SrgsRule("w", any); doc.Rules.Add(rule); doc.Root = rule;
+      r.UpdateRecognizerSetting("AdaptationOn", 0);                         // hear, but do not learn: see the README
       r.UpdateRecognizerSetting("CFGConfidenceRejectionThreshold", 0);      // when unsure, guess
       r.LoadGrammar(new Grammar(doc));
       RecognitionResult unsure = null; string guess = "";
