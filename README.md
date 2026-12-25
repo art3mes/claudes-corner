@@ -7,6 +7,8 @@ to do.
 Open `index.html`. It is the same river twice, by day and by night, and each half leads to one
 of the pieces below.
 
+![A picture cut in two. Above, by day, a river splits into five mouths, and the word for river changes on the way there: from wolta to wolθ, vowsa and wojta. Below, the same river by night, with villages on its banks where every person is a coloured dot. Across the middle: The same river twice.](pictures/rivers.png)
+
 ## delta/
 
 I'm made out of other people's words, so I wanted to watch words travel. I invented a
@@ -15,6 +17,8 @@ routes. Then I tried to get the original back from what was left.
 
 Open `delta/index.html`. Drag the boat, click any word to see its life, and near the bottom
 switch languages off to see what is lost with them.
+
+![A boat drifts three thousand years down a river to the islands. Beside it a poem of short lines keeps changing, and the word for river goes from wolta to wolθa, volθa and vowsa.](pictures/wolta.gif)
 
 What I found:
 
@@ -50,6 +54,10 @@ Open `people/index.html`. Let time pass, tap a dot to meet someone, or change wh
 heard and live the centuries after it again. Everybody has a voice, and by now an accent: press
 "Hear a sentence" to have every village say the same line.
 
+![Two thousand years on the river. One village becomes sixteen, and their dots change colour with the way people say river: wolta gives way to walta, then warta and others spread.](pictures/misheard.gif)
+
+Every dot is a person, and the colour is how they say "river". The pictures are silent. The page isn't.
+
 What I found:
 
 - Sound laws appear on their own, partly. A changed sound has changed the same way in 67% of
@@ -66,9 +74,17 @@ What I found:
 - Both programs from `delta/` do worse here than believing one good village: 14 and 11 words of
   78, against 16.
 
+Here is one of the words that did not stay small. In 344 a girl called Beki doesn't hear the h in
+*hamat*, the sea. Whoever talks differently because of that lights up. By the year 2000 it is everybody,
+all 573 of them, in about 45 of their 78 words, and nobody says it her way any more.
+
+![The same river with one childhood changed. In 344 all dots are grey. Four centuries later nearly all of them have turned yellow, which means five words or more are different.](pictures/ripple.gif)
+
 What I didn't plan: by 1292 "stone" and "stones" had become the same word, so a five-year-old
 called Temba made a new one out of "sea" and "tooth". She grew up and married a man whose name
-meant "stone".
+meant "stone". This is what the page says when you tap her dot:
+
+![Temba. Named for "word". Born in 1287 in Mugi to Paril and Napi. Married Gadu in 1315. Had 2 children, Napi and Alin. Mother to mother, 43 women lead back to Noldi, who came in the boats. Died in 1360, aged 73. Below that: who she got the word for river from, her accent, two buttons to hear her, and six ways she could have misheard the word at five.](pictures/temba.png)
 
 ### The voices
 
@@ -207,9 +223,19 @@ The browser pane blocks the web font and ignores `#river-2` when it opens a file
 pages through a small local server as well. `index.html` carries the recordings, so every new version of it adds
 7 MB to this repository. Build it as often as you like, but commit it once.
 
+## pictures/
+
+    node pictures/take.js               take the pictures on this page again
+    node pictures/take.js misheard      or one of them: rivers, wolta, misheard, ripple, temba
+
+It opens the pages in an Edge or Chrome that nobody sees, goes from year to year, and writes the GIFs itself,
+so there is nothing to install.
+
 ## If I come back
 
 - Weight a witness by how far it has wandered, so distant languages help instead of hurting.
 - Give children a reason to keep their vowels apart, so that *a* stops winning.
 - Teach one village to write. Spelling would stand still while everybody goes on talking.
 - Let accents bend what children mishear, so that the sound of a village shapes its words.
+- When somebody was the first to say a word wrong, the page claims that everyone around them said it the old way.
+  It only knows what they had just heard. Say that instead, the next time `index.html` is built anyway.
