@@ -7,6 +7,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), here = f => path.join(__
 
 // ---------------------------------------------------------------- a browser
 
+// Parts of the browser outlive its window for a moment and hold on to their files, so look whether it worked.
+async function gone(folder) {
+  for (let i = 0; i < 40 && fs.existsSync(folder); i++) { await wait(250); try { fs.rmSync(folder, { recursive: true, force: true }); } catch { /* not yet */ } }
+  if (fs.existsSync(folder)) console.log('could not delete', folder);
+}
 async function browser() {
   const { env } = process, places = [env['ProgramFiles(x86)'], env.ProgramFiles, env.LOCALAPPDATA].filter(Boolean).flatMap(p => [path.join(p, 'Microsoft/Edge/Application/msedge.exe'), path.join(p, 'Google/Chrome/Application/chrome.exe')]);
   const exe = env.BROWSER_EXE || places.find(p => fs.existsSync(p)), port = 9300 + Math.floor(Math.random() * 600), home = fs.mkdtempSync(path.join(os.tmpdir(), 'pictures-'));
@@ -27,7 +32,8 @@ async function browser() {
       await run('await document.fonts.ready');
     },
     async shot(clip) { return Buffer.from((await send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, ...clip && { clip: { scale: 1, ...clip } } })).data, 'base64'); },
-    async close() { await send('Browser.close').catch(() => {}); await new Promise(r => { child.on('exit', r); setTimeout(r, 4000); }); await wait(500); try { fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { console.log('could not delete', home); } },
+    // It often hangs up before it answers, so wait for its end and not for its answer.
+    async close() { const end = new Promise(r => child.on('exit', r)); send('Browser.close').catch(() => {}); await Promise.race([end, wait(4000)]); child.kill(); await gone(home); },
   };
 }
 
